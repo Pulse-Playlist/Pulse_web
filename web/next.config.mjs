@@ -12,6 +12,12 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      { source: '/home', destination: '/', permanent: false },
+      { source: '/artist', destination: '/artists', permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

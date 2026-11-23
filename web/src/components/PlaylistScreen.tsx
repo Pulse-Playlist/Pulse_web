@@ -21,7 +21,7 @@ import {
   Check,
   Share2,
 } from 'lucide-react';
-import { Song, GenreTag, AppLanguage, SavedPlaylist, getSongTitle, getSongArtist } from '@/types/song';
+import { Song, GenreTag, AppLanguage, SavedPlaylist, getSongTitle, getSongArtist, getSongKey } from '@/types/song';
 import { getPlaylistCoverUrl, getSongBpm, getBpmZoneLabel } from '@/lib/playlistGenerator';
 import { getSongArtistMatchTier } from '@/lib/artistClusters';
 import {
@@ -545,12 +545,12 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
             <div className="rounded-[24px] bg-white/70 dark:bg-zinc-900/70 backdrop-blur-xl border border-black/5 dark:border-white/10 shadow-xs overflow-hidden divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
               <AnimatePresence mode="popLayout">
                 {playlist.map((song, index) => {
-                  const songKey = song.normalized_key || song.title + song.artist;
+                  const songKey = getSongKey(song);
                   const songBpm = getSongBpm(song);
                   const songZoneColor = songBpm <= 130 ? '#C4FF00' : songBpm <= 160 ? '#3B82F6' : '#FF4B4B';
                   const isSongLime = songBpm <= 130;
                   const isPlayingThis =
-                    currentPlayingSong?.normalized_key === song.normalized_key && isPlayingAudio;
+                    !!currentPlayingSong && getSongKey(currentPlayingSong) === songKey && isPlayingAudio;
                   const isExactOrClose = Math.abs(songBpm - targetBpm) <= 2;
                   const isExpanded = expandedSongKey === songKey;
 
@@ -862,12 +862,12 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
             <div className="rounded-[24px] bg-white/70 dark:bg-zinc-900/70 backdrop-blur-xl border border-black/5 dark:border-white/10 shadow-xs overflow-hidden divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
               <AnimatePresence mode="popLayout">
                 {recommendedSongs.map((song, index) => {
-                  const songKey = song.normalized_key || song.title + song.artist;
+                  const songKey = getSongKey(song);
                   const songBpm = getSongBpm(song);
                   const recZoneColor = songBpm <= 130 ? '#C4FF00' : songBpm <= 160 ? '#3B82F6' : '#FF4B4B';
                   const isRecLime = songBpm <= 130;
                   const isPlayingThis =
-                    currentPlayingSong?.normalized_key === song.normalized_key && isPlayingAudio;
+                    !!currentPlayingSong && getSongKey(currentPlayingSong) === songKey && isPlayingAudio;
                   const isExactOrClose = Math.abs(songBpm - targetBpm) <= 2;
                   const recTitle = getSongTitle(song, lang);
                   const recArtist = getSongArtist(song, lang);

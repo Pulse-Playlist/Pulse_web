@@ -39,6 +39,10 @@ export interface Song {
   source?: string;
 }
 
+export function getSongKey(song: Pick<Song, 'normalized_key' | 'title' | 'artist'>): string {
+  return song.normalized_key || `${song.title}::${song.artist}`;
+}
+
 export function getSongTitle(song: Song, lang: AppLanguage = 'ko'): string {
   if (lang === 'en') {
     return song.title_en || song.title || '';

@@ -245,11 +245,9 @@ export function downloadPlaylistM3u(
 export function getShareableUrl(targetBpm: number, categories: GenreTag[]): string {
   const cats = categories.join(',');
   if (typeof window !== 'undefined' && window.location) {
-    const origin = window.location.origin;
-    const pathname = window.location.pathname;
-    return `${origin}${pathname}?bpm=${targetBpm}&cats=${encodeURIComponent(cats)}`;
+    return `${window.location.origin}/playlist?bpm=${targetBpm}&cats=${encodeURIComponent(cats)}`;
   }
-  return `https://pulserun.app/?bpm=${targetBpm}&cats=${encodeURIComponent(cats)}`;
+  return `https://pulserun.app/playlist?bpm=${targetBpm}&cats=${encodeURIComponent(cats)}`;
 }
 
 /**
