@@ -1,4 +1,4 @@
-import { GenreTag, Song } from '@/types/song';
+import type { GenreTag, Song } from '@/types/song';
 import { SEED_ARTIST_METADATA } from './seedArtistMetadata';
 
 export interface ArtistNode {
@@ -328,6 +328,24 @@ function cleanDisplayArtistName(raw: string): string {
   return s.replace(/\s*\(.*?\)\s*/g, '').trim();
 }
 
+// Precompute bidirectional similarity links once at module load
+const BIDIRECTIONAL_CLUSTERS: Map<string, string[]> = (() => {
+  const map = new Map<string, Set<string>>();
+  for (const [seed, relList] of Object.entries(ARTIST_SIMILARITY_CLUSTERS)) {
+    if (!map.has(seed)) map.set(seed, new Set());
+    for (const rel of relList) {
+      map.get(seed)!.add(rel);
+      if (!map.has(rel)) map.set(rel, new Set());
+      map.get(rel)!.add(seed);
+    }
+  }
+  const result = new Map<string, string[]>();
+  for (const [k, set] of map.entries()) {
+    result.set(k, Array.from(set));
+  }
+  return result;
+})();
+
 /**
  * Builds rich ArtistNode metadata from the loaded `allSongs` dataset.
  * Also builds bidirectional similarity links so any artist in the DB can expand related artists.
@@ -335,25 +353,10 @@ function cleanDisplayArtistName(raw: string): string {
 export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<string, ArtistNode> {
   const map = new Map<string, ArtistNode>();
 
-  // Reverse index of similarity clusters
-  const reverseCluster = new Map<string, Set<string>>();
-  for (const [seed, relList] of Object.entries(ARTIST_SIMILARITY_CLUSTERS)) {
-    if (!reverseCluster.has(seed)) reverseCluster.set(seed, new Set());
-    for (const r of relList) {
-      reverseCluster.get(seed)!.add(r);
-      if (!reverseCluster.has(r)) reverseCluster.set(r, new Set());
-      reverseCluster.get(r)!.add(seed);
-    }
-  }
-
   // Pre-seed catalog from static metadata so ArtistSelectScreen renders instantaneously on Vercel
   // even before the full 22,019-song Supabase dataset finishes streaming.
   const hasLiveSongs = allSongs.length > 0;
   for (const [artistKey, seedMeta] of Object.entries(SEED_ARTIST_METADATA)) {
-    const explicitRelated = ARTIST_SIMILARITY_CLUSTERS[artistKey] || [];
-    const revRelated = Array.from(reverseCluster.get(artistKey) || []);
-    const combinedRelated = Array.from(new Set([...explicitRelated, ...revRelated]));
-
     map.set(artistKey, {
       name: seedMeta.name,
       nameKo: seedMeta.nameKo,
@@ -362,7 +365,7 @@ export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<st
       coverUrl: seedMeta.coverUrl || '/logos/logo-green.png',
       trackCount: hasLiveSongs ? 0 : seedMeta.trackCount,
       bpm130_180Count: hasLiveSongs ? 0 : seedMeta.bpm130_180Count,
-      related: combinedRelated,
+      related: [...(BIDIRECTIONAL_CLUSTERS.get(artistKey) || [])],
     });
   }
 
@@ -372,10 +375,6 @@ export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<st
 
     let node = map.get(rawArtist);
     if (!node) {
-      const explicitRelated = ARTIST_SIMILARITY_CLUSTERS[rawArtist] || [];
-      const revRelated = Array.from(reverseCluster.get(rawArtist) || []);
-      const combinedRelated = Array.from(new Set([...explicitRelated, ...revRelated]));
-
       node = {
         name: rawArtist,
         nameKo: cleanDisplayArtistName(s.artist_ko || rawArtist),
@@ -384,7 +383,7 @@ export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<st
         coverUrl: s.cover_url || '/logos/logo-green.png',
         trackCount: 0,
         bpm130_180Count: 0,
-        related: combinedRelated,
+        related: [...(BIDIRECTIONAL_CLUSTERS.get(rawArtist) || [])],
       };
       map.set(rawArtist, node);
     }
@@ -419,31 +418,25 @@ export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<st
   return map;
 }
 
+export interface ExpandedArtistSets {
+  selectedSet: Set<string>;
+  relatedSet: Set<string>;
+}
+
 /**
  * Given a user's selected artists, returns `{ selectedSet, relatedSet }` (normalized artist names).
  */
-export function getExpandedArtistSets(preferredArtists: string[]): {
-  selectedSet: Set<string>;
-  relatedSet: Set<string>;
-} {
+export function getExpandedArtistSets(preferredArtists: string[]): ExpandedArtistSets {
   const selectedSet = new Set<string>(preferredArtists.map(normalizeArtistKey).filter(Boolean));
   const relatedSet = new Set<string>();
 
   for (const artist of selectedSet) {
-    const direct = ARTIST_SIMILARITY_CLUSTERS[artist] || [];
-    for (const rel of direct) {
+    const connected = BIDIRECTIONAL_CLUSTERS.get(artist);
+    if (!connected) continue;
+    for (const rel of connected) {
       const normRel = normalizeArtistKey(rel);
       if (normRel && !selectedSet.has(normRel)) {
         relatedSet.add(normRel);
-      }
-    }
-    // Check reverse cluster links too
-    for (const [k, list] of Object.entries(ARTIST_SIMILARITY_CLUSTERS)) {
-      if (list.includes(artist)) {
-        const normK = normalizeArtistKey(k);
-        if (normK && !selectedSet.has(normK)) {
-          relatedSet.add(normK);
-        }
       }
     }
   }
@@ -454,13 +447,23 @@ export function getExpandedArtistSets(preferredArtists: string[]): {
 /**
  * Checks if a song belongs to one of the user's selected artists ('selected')
  * or a related artist in the similarity cluster ('related').
+ * Accepts either raw preferredArtists[] or precomputed ExpandedArtistSets for O(1) matching in loops.
  */
 export function getSongArtistMatchTier(
   song: Song,
-  preferredArtists: string[]
+  preferredArtistsOrSets: string[] | ExpandedArtistSets | null
 ): 'selected' | 'related' | null {
-  if (!preferredArtists || preferredArtists.length === 0) return null;
-  const { selectedSet, relatedSet } = getExpandedArtistSets(preferredArtists);
+  if (!preferredArtistsOrSets) return null;
+  let selectedSet: Set<string>;
+  let relatedSet: Set<string>;
+
+  if (Array.isArray(preferredArtistsOrSets)) {
+    if (preferredArtistsOrSets.length === 0) return null;
+    ({ selectedSet, relatedSet } = getExpandedArtistSets(preferredArtistsOrSets));
+  } else {
+    if (preferredArtistsOrSets.selectedSet.size === 0) return null;
+    ({ selectedSet, relatedSet } = preferredArtistsOrSets);
+  }
 
   const candidates = [
     normalizeArtistKey(song.artist),

@@ -94,8 +94,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [amProgressMessage, setAmProgressMessage] = useState<string>('');
   const [amResult, setAmResult] = useState<AppleMusicPlaylistResult | null>(null);
 
-  if (!isOpen) return null;
-
   // Synchronized BPM Zone Color
   const zoneColor = getBpmZoneColor(targetBpm);
   const isLime = targetBpm <= 130;
@@ -220,7 +218,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      {isOpen && (
+      <div key="export-modal-root" className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
         {/* Backdrop overlay */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -609,6 +608,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 };

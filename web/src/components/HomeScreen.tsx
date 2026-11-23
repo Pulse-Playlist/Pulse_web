@@ -22,8 +22,9 @@ import {
   Song,
   getSongTitle,
   getSongArtist,
+  getSongKey,
 } from '@/types/song';
-import { getPlaylistCoverUrl } from '@/lib/playlistGenerator';
+import { getPlaylistCoverUrl, getSongBpm } from '@/lib/playlistGenerator';
 
 export interface HomeScreenProps {
   isDark: boolean;
@@ -93,7 +94,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectSongPreview,
 }) => {
   const [activeFilter, setActiveFilter] = useState<BpmFilter>('all');
-  const [likedMap, setLikedMap] = useState<Record<string, number>>({});
   const [userLikedSet, setUserLikedSet] = useState<Set<string>>(new Set());
 
   // Formatted date caption for Apple HIG header (e.g. "SATURDAY, NOV 7" or "11월 7일 토요일")
@@ -111,19 +111,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   }, [lang]);
 
-  const handleLike = (id: string, initialLikes: number, e: React.MouseEvent) => {
+  // Server PATCH /api/playlists only supports +1 like, so allow liking once per session
+  const handleLike = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (userLikedSet.has(id)) return;
     playPopSound();
 
-    const isAlreadyLiked = userLikedSet.has(id);
-    const currentLikes = likedMap[id] !== undefined ? likedMap[id] : initialLikes;
-    const nextLikes = isAlreadyLiked ? Math.max(0, currentLikes - 1) : currentLikes + 1;
-
-    setLikedMap((prev) => ({ ...prev, [id]: nextLikes }));
     setUserLikedSet((prev) => {
       const next = new Set(prev);
-      if (isAlreadyLiked) next.delete(id);
-      else next.add(id);
+      next.add(id);
       return next;
     });
 
@@ -158,12 +154,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
     for (let i = 0; i < source.length; i++) {
       const song = source[i];
-      const bpm = song.running_bpm || song.raw_bpm || 150;
+      const bpm = getSongBpm(song) || 150;
       if (activeFilter === 'under130' && bpm > 130) continue;
       if (activeFilter === '131to160' && (bpm <= 130 || bpm > 160)) continue;
       if (activeFilter === 'over161' && bpm <= 160) continue;
 
-      const key = song.normalized_key || `${song.artist}-${song.title}`;
+      const key = getSongKey(song);
       if (seen.has(key)) continue;
       seen.add(key);
 
@@ -456,7 +452,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 className="w-[86%] shrink-0 snap-start flex flex-col"
               >
                 {col.map((song, rowIdx) => {
-                  const bpm = song.running_bpm || song.raw_bpm || 150;
+                  const songKey = getSongKey(song);
+                  const bpm = getSongBpm(song) || 150;
                   const zoneStyle = getBpmZoneStyle(bpm);
                   const isStarred =
                     (preferredArtists &&
@@ -465,12 +462,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       )) ||
                     (song.popularity_score || 0) > 70;
                   const isCurrentTrack =
-                    currentPlayingSong?.normalized_key === song.normalized_key;
+                    !!currentPlayingSong && getSongKey(currentPlayingSong) === songKey;
                   const isPlaying = isCurrentTrack && isPlayingAudio;
 
                   return (
                     <div
-                      key={song.normalized_key || `${colIdx}-${rowIdx}`}
+                      key={songKey || `${colIdx}-${rowIdx}`}
                       onClick={() => {
                         playPopSound();
                         onSelectSongPreview?.(song);
@@ -602,8 +599,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 scrollbar-none -mx-5 px-5 pb-4">
             {filteredPlaylists.map((pl) => {
               const cover = getPlaylistCoverUrl(pl.bpm);
-              const currentLikes =
-                likedMap[pl.id] !== undefined ? likedMap[pl.id] : pl.likes;
               const isLiked = userLikedSet.has(pl.id);
               const zoneStyle = getBpmZoneStyle(pl.bpm);
 
@@ -632,7 +627,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     {/* Bottom-right heart like button */}
                     <button
                       type="button"
-                      onClick={(e) => handleLike(pl.id, pl.likes, e)}
+                      onClick={(e) => handleLike(pl.id, e)}
                       className={`absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 backdrop-blur-md transition-all active:scale-90 cursor-pointer shadow-xs ${
                         isLiked
                           ? 'bg-rose-500 text-white'
@@ -644,7 +639,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           isLiked ? 'fill-white text-white' : 'text-white'
                         }`}
                       />
-                      <span>{currentLikes}</span>
+                      <span>{pl.likes}</span>
                     </button>
 
                     {/* Play hover overlay */}

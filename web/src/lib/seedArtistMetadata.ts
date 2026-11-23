@@ -1,4 +1,4 @@
-import { GenreTag } from '@/types/song';
+import type { GenreTag } from '@/types/song';
 
 export interface SeedArtistMeta {
   name: string;

@@ -1,4 +1,4 @@
-import { Song, GenreTag, AppLanguage, getSongTitle, getSongArtist } from '@/types/song';
+import { type Song, type GenreTag, type AppLanguage, getSongTitle, getSongArtist } from '@/types/song';
 import { getSongBpm } from './playlistGenerator';
 
 export type PlatformKey = 'youtube_music' | 'spotify' | 'apple_music' | 'melon' | 'bugs';

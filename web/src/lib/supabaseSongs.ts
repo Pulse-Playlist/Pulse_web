@@ -135,8 +135,8 @@ function readSongsFromIndexedDB(): Promise<CachedSongsEntry | null> {
         }
       };
       openReq.onsuccess = () => {
+        const db = openReq.result;
         try {
-          const db = openReq.result;
           const tx = db.transaction(IDB_STORE, 'readonly');
           const store = tx.objectStore(IDB_STORE);
           const getReq = store.get(IDB_KEY);
@@ -144,7 +144,11 @@ function readSongsFromIndexedDB(): Promise<CachedSongsEntry | null> {
             resolve((getReq.result as CachedSongsEntry) || null);
           };
           getReq.onerror = () => resolve(null);
+          tx.oncomplete = () => db.close();
+          tx.onerror = () => db.close();
+          tx.onabort = () => db.close();
         } catch {
+          db.close();
           resolve(null);
         }
       };
@@ -168,13 +172,17 @@ function writeSongsToIndexedDB(songs: Song[]): void {
       }
     };
     openReq.onsuccess = () => {
+      const db = openReq.result;
       try {
-        const db = openReq.result;
         const tx = db.transaction(IDB_STORE, 'readwrite');
         const store = tx.objectStore(IDB_STORE);
         const entry: CachedSongsEntry = { timestamp: Date.now(), songs };
         store.put(entry, IDB_KEY);
+        tx.oncomplete = () => db.close();
+        tx.onerror = () => db.close();
+        tx.onabort = () => db.close();
       } catch {
+        db.close();
         // ignore IndexedDB quota/write errors
       }
     };
@@ -206,10 +214,24 @@ export function getInstantCachedSongs(): Song[] {
 function saveTopSongsSnapshot(songs: Song[]): void {
   if (typeof window === 'undefined' || songs.length === 0) return;
   try {
-    const topSlice = [...songs]
-      .sort((a, b) => (b.popularity_score || b.running_score || 0) - (a.popularity_score || a.running_score || 0))
-      .slice(0, 120);
-    localStorage.setItem(SESSION_TOP_SONGS_KEY, JSON.stringify(topSlice));
+    // Single-pass top-120 selection avoids cloning and sorting all 22k+ songs on the main thread
+    const LIMIT = 120;
+    const top: { song: Song; score: number }[] = [];
+    for (let i = 0; i < songs.length; i++) {
+      const song = songs[i];
+      const score = song.popularity_score || song.running_score || 0;
+      if (top.length < LIMIT) {
+        top.push({ song, score });
+        if (top.length === LIMIT) top.sort((a, b) => b.score - a.score);
+      } else if (score > top[LIMIT - 1].score) {
+        top[LIMIT - 1] = { song, score };
+        for (let j = LIMIT - 1; j > 0 && top[j].score > top[j - 1].score; j--) {
+          [top[j], top[j - 1]] = [top[j - 1], top[j]];
+        }
+      }
+    }
+    if (top.length < LIMIT) top.sort((a, b) => b.score - a.score);
+    localStorage.setItem(SESSION_TOP_SONGS_KEY, JSON.stringify(top.map((item) => item.song)));
   } catch {
     // ignore storage quota errors
   }

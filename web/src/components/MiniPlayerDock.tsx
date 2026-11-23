@@ -69,20 +69,16 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
     };
   }, [isPlaying, currentSong, duration, audioRef]);
 
-  // Critical Space Fix: When !currentSong, return null to avoid stealing screen space and colliding with bottom CTAs
-  if (!currentSong) {
-    return null;
-  }
-
-  const songBpm = getSongBpm(currentSong) || targetBpm;
+  const songBpm = currentSong ? getSongBpm(currentSong) || targetBpm : targetBpm;
   const songZoneColor = getBpmZoneColor(songBpm);
   const isLime = songBpm <= 130;
-  const title = getSongTitle(currentSong, lang);
-  const artist = getSongArtist(currentSong, lang);
+  const title = currentSong ? getSongTitle(currentSong, lang) : '';
+  const artist = currentSong ? getSongArtist(currentSong, lang) : '';
 
   return (
     <AnimatePresence>
-      <div className="fixed bottom-[76px] inset-x-0 z-40 flex justify-center pointer-events-none px-4">
+      {currentSong && (
+      <div key="mini-player-dock" className="fixed bottom-[76px] inset-x-0 z-40 flex justify-center pointer-events-none px-4">
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -190,6 +186,7 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 };

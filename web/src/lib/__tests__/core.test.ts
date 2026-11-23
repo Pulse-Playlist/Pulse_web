@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { type Song, getSongKey } from '../../types/song';
+import {
+  getExpandedArtistSets,
+  getSongArtistMatchTier,
+  normalizeArtistKey,
+} from '../artistClusters';
+import {
+  generatePlaylist,
+  getBpmZoneColor,
+  getRecommendedSongs,
+  getSongBpm,
+} from '../playlistGenerator';
+import { getShareableUrl } from '../platformExport';
+
+function makeSong(overrides: Partial<Song>): Song {
+  return {
+    title: 'Track',
+    artist: 'Unknown',
+    normalized_key: '',
+    album: null,
+    cover_url: null,
+    duration_sec: 200,
+    genre_tag: 'band',
+    raw_bpm: 160,
+    running_bpm: 160,
+    cadence_mode: 'native',
+    deezer_bpm: null,
+    beat_clarity: 1,
+    beat_salience: 1,
+    timing_stability: 1,
+    energy_rms: 0.1,
+    running_score: 80,
+    popularity_score: 80,
+    preview_url: null,
+    ...overrides,
+  };
+}
+
+test('getSongKey falls back safely when normalized_key is empty', () => {
+  const s1 = makeSong({ title: 'A', artist: 'B', normalized_key: '' });
+  const s2 = makeSong({ title: 'A', artist: 'C', normalized_key: '' });
+  assert.notEqual(getSongKey(s1), getSongKey(s2));
+  assert.equal(getSongKey(makeSong({ normalized_key: 'k1' })), 'k1');
+});
+
+test('getBpmZoneColor matches zone boundaries', () => {
+  assert.equal(getBpmZoneColor(120), '#C4FF00');
+  assert.equal(getBpmZoneColor(130), '#C4FF00');
+  assert.equal(getBpmZoneColor(131), '#3B82F6');
+  assert.equal(getBpmZoneColor(160), '#3B82F6');
+  assert.equal(getBpmZoneColor(161), '#FF4B4B');
+});
+
+test('artist matching matches identically with array and precomputed sets (including aliases & reverse cluster)', () => {
+  assert.equal(normalizeArtistKey('데이식스'), 'DAY6');
+
+  const sets = getExpandedArtistSets(['데이식스']);
+  assert.ok(sets.selectedSet.has('DAY6'));
+  assert.ok(sets.relatedSet.has('QWER')); // direct & bidirectional neighbor
+
+  const favSong = makeSong({ artist: 'DAY6', normalized_key: 'd1' });
+  const relSong = makeSong({ artist: 'QWER', normalized_key: 'q1' });
+  const otherSong = makeSong({ artist: 'Mozart', normalized_key: 'm1' });
+
+  for (const s of [favSong, relSong, otherSong]) {
+    assert.equal(
+      getSongArtistMatchTier(s, ['데이식스']),
+      getSongArtistMatchTier(s, sets)
+    );
+  }
+  assert.equal(getSongArtistMatchTier(favSong, sets), 'selected');
+  assert.equal(getSongArtistMatchTier(relSong, sets), 'related');
+  assert.equal(getSongArtistMatchTier(otherSong, sets), null);
+});
+
+test('generatePlaylist enforces BPM ±2, category quotas, and artist preference order', () => {
+  const pool: Song[] = [
+    makeSong({ normalized_key: 'fav', artist: 'DAY6', genre_tag: 'band', raw_bpm: 160 }),
+    makeSong({ normalized_key: 'rel', artist: 'QWER', genre_tag: 'band', raw_bpm: 162 }),
+    makeSong({ normalized_key: 'other', artist: 'IndieBand', genre_tag: 'band', raw_bpm: 158 }),
+    makeSong({ normalized_key: 'out-of-range', artist: 'DAY6', genre_tag: 'band', raw_bpm: 170 }),
+    makeSong({ normalized_key: 'rock1', artist: 'Oasis', genre_tag: 'rock', raw_bpm: 160 }),
+  ];
+
+  const playlist = generatePlaylist(pool, 160, ['band', 'rock'], ['DAY6']);
+  const keys = playlist.map(getSongKey);
+
+  assert.equal(keys.includes('out-of-range'), false);
+  assert.equal(keys.length, 4);
+  assert.equal(keys[0], 'fav');
+  assert.equal(keys[1], 'rel');
+  assert.ok(playlist.every((s) => Math.abs(getSongBpm(s) - 160) <= 2));
+
+  const recs = getRecommendedSongs(pool, 160, ['band', 'rock'], playlist.slice(0, 2), 5, ['DAY6']);
+  assert.equal(recs.length, 2);
+  assert.ok(recs.every((s) => !['fav', 'rel'].includes(getSongKey(s))));
+});
+
+test('getShareableUrl targets /playlist route', () => {
+  assert.equal(
+    getShareableUrl(165, ['hiphop', 'rock']),
+    'https://pulserun.app/playlist?bpm=165&cats=hiphop%2Crock'
+  );
+});
