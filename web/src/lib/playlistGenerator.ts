@@ -63,15 +63,12 @@ export function weightedShuffleByPopularity(songs: Song[]): Song[] {
 }
 
 /**
- * Truly random Fisher-Yates shuffle.
+ * BPM Zone accent color: <=130 Green (#C4FF00), 131~160 Blue (#3B82F6), 161+ Red (#FF4B4B).
  */
-export function shuffleArray<T>(array: T[]): T[] {
-  const arr = [...array];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
+export function getBpmZoneColor(bpm: number): string {
+  if (bpm <= 130) return '#C4FF00';
+  if (bpm <= 160) return '#3B82F6';
+  return '#FF4B4B';
 }
 
 /**

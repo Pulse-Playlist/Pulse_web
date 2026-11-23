@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Song, AppLanguage, getSongTitle, getSongArtist } from '@/types/song';
-import { getSongBpm } from '@/lib/playlistGenerator';
+import { getSongBpm, getBpmZoneColor } from '@/lib/playlistGenerator';
 
 export interface MiniPlayerDockProps {
   currentSong: Song | null;
@@ -21,7 +21,6 @@ export interface MiniPlayerDockProps {
   onTogglePlay: () => void;
   onClose: () => void;
   onNext?: () => void;
-  onPrev?: () => void;
   lang?: AppLanguage;
   onOpenPlaylist?: () => void;
   targetBpm?: number;
@@ -35,7 +34,6 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
   onTogglePlay,
   onClose,
   onNext,
-  onPrev: _onPrev,
   lang = 'ko',
   onOpenPlaylist,
   targetBpm = 160,
@@ -77,7 +75,7 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
   }
 
   const songBpm = getSongBpm(currentSong) || targetBpm;
-  const songZoneColor = songBpm <= 130 ? '#C4FF00' : songBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+  const songZoneColor = getBpmZoneColor(songBpm);
   const isLime = songBpm <= 130;
   const title = getSongTitle(currentSong, lang);
   const artist = getSongArtist(currentSong, lang);

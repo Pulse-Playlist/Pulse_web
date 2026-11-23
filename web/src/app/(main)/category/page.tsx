@@ -12,10 +12,8 @@ export default function CategoryPage() {
     handleToggleCategory,
     handleGeneratePlaylist,
     isDark,
-    handleToggleTheme,
     showToast,
     lang,
-    handleToggleLang,
     targetBpm,
   } = usePulse();
 
@@ -26,10 +24,8 @@ export default function CategoryPage() {
       onNext={handleGeneratePlaylist}
       onBack={() => router.push('/bpm')}
       isDark={isDark}
-      onToggleTheme={handleToggleTheme}
       showToast={showToast}
       lang={lang}
-      onToggleLang={handleToggleLang}
       targetBpm={targetBpm}
     />
   );

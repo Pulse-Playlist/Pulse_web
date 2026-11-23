@@ -7,7 +7,7 @@ import { usePulse } from '@/components/PulseProvider';
 
 export default function BpmPage() {
   const router = useRouter();
-  const { targetBpm, setTargetBpm, isDark, handleToggleTheme, lang, handleToggleLang } = usePulse();
+  const { targetBpm, setTargetBpm, isDark, lang } = usePulse();
 
   return (
     <BpmScreen
@@ -17,9 +17,7 @@ export default function BpmPage() {
       onNext={() => router.push('/category')}
       onBack={() => router.push('/')}
       isDark={isDark}
-      onToggleTheme={handleToggleTheme}
       lang={lang}
-      onToggleLang={handleToggleLang}
     />
   );
 }

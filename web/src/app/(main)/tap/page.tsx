@@ -7,8 +7,7 @@ import { usePulse } from '@/components/PulseProvider';
 
 export default function TapTempoPage() {
   const router = useRouter();
-  const { targetBpm, handleConfirmTapBpm, isDark, handleToggleTheme, lang, handleToggleLang } =
-    usePulse();
+  const { targetBpm, handleConfirmTapBpm, isDark, lang } = usePulse();
 
   return (
     <TapTempoScreen
@@ -16,9 +15,7 @@ export default function TapTempoPage() {
       onConfirmBpm={handleConfirmTapBpm}
       onBack={() => router.push('/bpm')}
       isDark={isDark}
-      onToggleTheme={handleToggleTheme}
       lang={lang}
-      onToggleLang={handleToggleLang}
     />
   );
 }

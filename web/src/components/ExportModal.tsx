@@ -18,6 +18,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { Song, GenreTag, AppLanguage } from '@/types/song';
+import { getBpmZoneColor } from '@/lib/playlistGenerator';
 import {
   PLATFORMS,
   PlatformKey,
@@ -43,7 +44,6 @@ interface ExportModalProps {
   playlist: Song[];
   targetBpm: number;
   selectedCategories: GenreTag[];
-  isDark: boolean;
   showToast: (text: string, type?: 'info' | 'success' | 'warning') => void;
   playlistName?: string;
   lang?: AppLanguage;
@@ -97,7 +97,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   if (!isOpen) return null;
 
   // Synchronized BPM Zone Color
-  const zoneColor = targetBpm <= 130 ? '#C4FF00' : targetBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+  const zoneColor = getBpmZoneColor(targetBpm);
   const isLime = targetBpm <= 130;
 
   // Create playlist directly in Apple Music library

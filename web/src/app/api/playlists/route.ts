@@ -15,7 +15,6 @@ function getPlaylistsFilePaths(): { primary: string; candidates: string[] } {
   const candidates = [
     path.resolve(process.cwd(), 'public/data/playlists.json'),
     path.resolve(process.cwd(), 'web/public/data/playlists.json'),
-    '/Users/appledeveloperacademy/Documents/GitHub/Pulse_web/web/public/data/playlists.json',
     '/tmp/pulse_playlists.json',
   ];
   const primary = fs.existsSync(path.resolve(process.cwd(), 'public'))
@@ -29,7 +28,6 @@ function loadSongsFromLocal(): Song[] {
   const songCandidates = [
     path.resolve(process.cwd(), 'public/data/songs.json'),
     path.resolve(process.cwd(), 'web/public/data/songs.json'),
-    '/Users/appledeveloperacademy/Documents/GitHub/Pulse_web/web/public/data/songs.json',
     path.resolve(process.cwd(), '../crawler/data/songs.json'),
   ];
   for (const p of songCandidates) {

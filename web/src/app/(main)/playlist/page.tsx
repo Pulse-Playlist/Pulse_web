@@ -21,7 +21,6 @@ function PlaylistPageContent() {
     recommendedSongs,
     currentPlayingSong,
     isPlayingAudio,
-    isContinuousPlay,
     handlePlaySong,
     handleToggleContinuousPlay,
     handleRemoveSong,
@@ -29,10 +28,8 @@ function PlaylistPageContent() {
     handleReshuffle,
     handleRefreshRecommendations,
     isDark,
-    handleToggleTheme,
     showToast,
     lang,
-    handleToggleLang,
     customPlaylistName,
     handleSavedToFeed,
     preferredArtists,
@@ -67,7 +64,6 @@ function PlaylistPageContent() {
       recommendedSongs={recommendedSongs}
       currentPlayingSong={currentPlayingSong}
       isPlayingAudio={isPlayingAudio}
-      isContinuousPlay={isContinuousPlay}
       onPlaySong={handlePlaySong}
       onToggleContinuousPlay={handleToggleContinuousPlay}
       onRemoveSong={handleRemoveSong}
@@ -76,10 +72,8 @@ function PlaylistPageContent() {
       onRefreshRecommendations={handleRefreshRecommendations}
       onBack={() => router.push('/category')}
       isDark={isDark}
-      onToggleTheme={handleToggleTheme}
       showToast={showToast}
       lang={lang}
-      onToggleLang={handleToggleLang}
       initialPlaylistName={customPlaylistName}
       onSavedToFeed={handleSavedToFeed}
       preferredArtists={preferredArtists}

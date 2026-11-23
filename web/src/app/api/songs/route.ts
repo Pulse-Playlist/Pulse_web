@@ -14,8 +14,7 @@ function loadLocalSongs(): Song[] {
   const candidatePaths = [
     path.resolve(process.cwd(), '../crawler/data/songs.json'),
     path.resolve(process.cwd(), 'public/data/songs.json'),
-    '/Users/appledeveloperacademy/Documents/GitHub/Pulse_web/crawler/data/songs.json',
-    '/Users/appledeveloperacademy/Documents/GitHub/Pulse_web/web/public/data/songs.json',
+    path.resolve(process.cwd(), 'web/public/data/songs.json'),
   ];
 
   for (const filePath of candidatePaths) {
@@ -90,6 +89,7 @@ export async function GET(request: NextRequest) {
     };
 
     let bpmSum = 0;
+    let bpmCount = 0;
     let bpmMin = 999;
     let bpmMax = 0;
 
@@ -100,12 +100,13 @@ export async function GET(request: NextRequest) {
       const bpm = s.raw_bpm || s.running_bpm || 0;
       if (bpm > 0) {
         bpmSum += bpm;
+        bpmCount++;
         if (bpm < bpmMin) bpmMin = bpm;
         if (bpm > bpmMax) bpmMax = bpm;
       }
     }
 
-    const bpmAvg = allSongs.length > 0 ? Math.round((bpmSum / allSongs.length) * 10) / 10 : 0;
+    const bpmAvg = bpmCount > 0 ? Math.round((bpmSum / bpmCount) * 10) / 10 : 0;
 
     // Filter songs if requested
     let filtered = allSongs;

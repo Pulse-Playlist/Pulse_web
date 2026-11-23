@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Song, GenreTag, SongsResponse, AppLanguage, SavedPlaylist, getSongTitle, getSongKey } from '@/types/song';
-import { generatePlaylist, getRecommendedSongs, getSongBpm } from '@/lib/playlistGenerator';
+import { generatePlaylist, getRecommendedSongs, getSongBpm, getBpmZoneColor } from '@/lib/playlistGenerator';
 import { fetchAllSongsFromSupabase, getInstantCachedSongs } from '@/lib/supabaseSongs';
 import { MiniPlayerDock } from '@/components/MiniPlayerDock';
 import { BottomTabBar, AppStep } from '@/components/BottomTabBar';
@@ -43,7 +43,6 @@ export interface PulseContextValue {
   playlist: Song[];
   recommendedSongs: Song[];
   customPlaylistName: string;
-  isContinuousPlay: boolean;
   isDark: boolean;
   lang: AppLanguage;
   currentPlayingSong: Song | null;
@@ -648,18 +647,6 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
     }
   }, [allSongs, buildAndSetPlaylist, playTrackInternal, playlist, preferredArtists, selectedCategories, targetBpm]);
 
-  const handlePlayPrevSong = useCallback(() => {
-    if (!playlist.length) return;
-    const current = currentPlayingSongRef.current;
-    if (!current) {
-      playTrackInternal(playlist[0]);
-      return;
-    }
-    const currentKey = getSongKey(current);
-    const idx = playlist.findIndex((s) => getSongKey(s) === currentKey);
-    playTrackInternal(playlist[idx > 0 ? idx - 1 : playlist.length - 1]);
-  }, [playTrackInternal, playlist]);
-
   const handleToggleMiniPlayerPlay = useCallback(() => {
     if (!audioRef.current) return;
 
@@ -837,7 +824,7 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
   );
 
   const activeBpm = currentPlayingSong ? getSongBpm(currentPlayingSong) || targetBpm : targetBpm;
-  const activeZoneColor = activeBpm <= 130 ? '#C4FF00' : activeBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+  const activeZoneColor = getBpmZoneColor(activeBpm);
 
   return (
     <PulseContext.Provider
@@ -852,7 +839,6 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
         playlist,
         recommendedSongs,
         customPlaylistName,
-        isContinuousPlay,
         isDark,
         lang,
         currentPlayingSong,
@@ -926,7 +912,6 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
             onTogglePlay={handleToggleMiniPlayerPlay}
             onClose={handleCloseMiniPlayer}
             onNext={handlePlayNextSong}
-            onPrev={handlePlayPrevSong}
             lang={lang}
             onOpenPlaylist={handleOpenPlaylistFromMiniPlayer}
             targetBpm={targetBpm}

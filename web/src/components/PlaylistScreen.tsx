@@ -22,7 +22,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { Song, GenreTag, AppLanguage, SavedPlaylist, getSongTitle, getSongArtist, getSongKey } from '@/types/song';
-import { getPlaylistCoverUrl, getSongBpm, getBpmZoneLabel } from '@/lib/playlistGenerator';
+import { getPlaylistCoverUrl, getSongBpm, getBpmZoneLabel, getBpmZoneColor } from '@/lib/playlistGenerator';
 import { getSongArtistMatchTier } from '@/lib/artistClusters';
 import {
   getYouTubeMusicUrl,
@@ -41,7 +41,6 @@ export interface PlaylistScreenProps {
   recommendedSongs: Song[];
   currentPlayingSong: Song | null;
   isPlayingAudio: boolean;
-  isContinuousPlay: boolean;
   onPlaySong: (song: Song) => void;
   onToggleContinuousPlay: () => void;
   onRemoveSong: (songKey: string) => void;
@@ -50,10 +49,8 @@ export interface PlaylistScreenProps {
   onRefreshRecommendations: () => void;
   onBack: () => void;
   isDark: boolean;
-  onToggleTheme: () => void;
   showToast: (text: string, type?: 'info' | 'success' | 'warning') => void;
   lang: AppLanguage;
-  onToggleLang: () => void;
   initialPlaylistName?: string;
   onSavedToFeed?: (playlist: SavedPlaylist) => void;
   preferredArtists?: string[];
@@ -88,7 +85,6 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
   recommendedSongs,
   currentPlayingSong,
   isPlayingAudio,
-  isContinuousPlay: _isContinuousPlay,
   onPlaySong,
   onToggleContinuousPlay,
   onRemoveSong,
@@ -97,10 +93,8 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
   onRefreshRecommendations,
   onBack,
   isDark,
-  onToggleTheme: _onToggleTheme,
   showToast,
   lang,
-  onToggleLang: _onToggleLang,
   initialPlaylistName,
   onSavedToFeed,
   preferredArtists = [],
@@ -128,7 +122,7 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
   // Mandatory BPM Range Cover Image & Zone metadata
   const coverUrl = getPlaylistCoverUrl(targetBpm);
   const zone = getBpmZoneLabel(targetBpm);
-  const zoneColor = targetBpm <= 130 ? '#C4FF00' : targetBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+  const zoneColor = getBpmZoneColor(targetBpm);
   const isLimeZone = targetBpm <= 130;
 
   // Total duration in minutes / hours
@@ -1011,7 +1005,6 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
         playlist={playlist}
         targetBpm={targetBpm}
         selectedCategories={selectedCategories}
-        isDark={isDark}
         showToast={showToast}
         playlistName={playlistTitle}
         lang={lang}

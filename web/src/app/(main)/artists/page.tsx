@@ -24,9 +24,7 @@ function ArtistsPageContent() {
     handleArtistsSkip,
     artistReturnPath,
     isDark,
-    handleToggleTheme,
     lang,
-    handleToggleLang,
   } = usePulse();
 
   return (
@@ -42,9 +40,7 @@ function ArtistsPageContent() {
       onSkip={handleArtistsSkip}
       onBack={() => router.push(artistReturnPath || '/')}
       isDark={isDark}
-      onToggleTheme={handleToggleTheme}
       lang={lang}
-      onToggleLang={handleToggleLang}
     />
   );
 }

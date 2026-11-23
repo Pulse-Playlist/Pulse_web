@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   Check,
   Search,
-  ArrowRight,
   X,
   Music,
   RotateCcw,
@@ -42,9 +41,7 @@ interface ArtistSelectScreenProps {
   onSkip: () => void;
   onBack: () => void;
   isDark: boolean;
-  onToggleTheme: () => void;
   lang: AppLanguage;
-  onToggleLang?: () => void;
 }
 
 type FilterTab = 'recommended' | GenreTag | 'all';
@@ -61,9 +58,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
   onSkip,
   onBack,
   isDark,
-  onToggleTheme,
   lang,
-  onToggleLang,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('recommended');
@@ -71,7 +66,6 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
   const [gridArtistNames, setGridArtistNames] = useState<string[]>([]);
   // Track which artists were dynamically inserted into the grid by clicking a parent artist
   const [spawnedByMap, setSpawnedByMap] = useState<Record<string, string>>({});
-  const [isSaving, setIsSaving] = useState(false);
   const lastTabKeyRef = useRef<string>('');
 
   const brandLogo = isDark ? '/logos/logo-dark.png' : '/logos/logo-green.png';
@@ -82,7 +76,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
     [allSongs, targetBpm]
   );
 
-  const { selectedSet, relatedSet } = useMemo(
+  const { selectedSet } = useMemo(
     () => getExpandedArtistSets(preferredArtists),
     [preferredArtists]
   );
@@ -257,7 +251,6 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
       return;
     }
 
-    setIsSaving(true);
     playSuccessFanfare();
 
     try {
@@ -274,7 +267,6 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
 
     setTimeout(() => {
       onDone();
-      setIsSaving(false);
     }, 200);
   };
 
