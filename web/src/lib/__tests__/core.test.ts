@@ -13,6 +13,7 @@ import {
   getSongBpm,
 } from '../playlistGenerator';
 import { getShareableUrl } from '../platformExport';
+import { isFirebaseAnalyticsConfigured, trackEvent, trackPageView } from '../analytics';
 
 function makeSong(overrides: Partial<Song>): Song {
   return {
@@ -103,4 +104,24 @@ test('getShareableUrl targets /playlist route', () => {
     getShareableUrl(165, ['hiphop', 'rock']),
     'https://pulserun.app/playlist?bpm=165&cats=hiphop%2Crock'
   );
+});
+
+test('Firebase Analytics config guard and SSR no-op safety', () => {
+  assert.equal(isFirebaseAnalyticsConfigured({}), false);
+  assert.equal(
+    isFirebaseAnalyticsConfigured({ apiKey: 'k', projectId: 'p', appId: 'a' }),
+    false
+  );
+  assert.equal(
+    isFirebaseAnalyticsConfigured({
+      apiKey: 'k',
+      projectId: 'p',
+      appId: 'a',
+      measurementId: 'G-TEST',
+    }),
+    true
+  );
+  // Must safely no-op in Node/SSR environment without throwing
+  assert.doesNotThrow(() => trackPageView('/bpm'));
+  assert.doesNotThrow(() => trackEvent('generate_playlist', { bpm: 160 }));
 });

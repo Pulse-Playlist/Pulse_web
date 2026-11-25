@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Song, GenreTag, SongsResponse, AppLanguage, SavedPlaylist, getSongTitle, getSongKey } from '@/types/song';
 import { generatePlaylist, getRecommendedSongs, getSongBpm, getBpmZoneColor } from '@/lib/playlistGenerator';
 import { fetchAllSongsFromSupabase, getInstantCachedSongs } from '@/lib/supabaseSongs';
+import { trackEvent, trackPageView } from '@/lib/analytics';
 import { MiniPlayerDock } from '@/components/MiniPlayerDock';
 import { BottomTabBar, AppStep } from '@/components/BottomTabBar';
 import { Toast, ToastMessage } from '@/components/Toast';
@@ -128,6 +129,11 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { isContinuousPlayRef.current = isContinuousPlay; }, [isContinuousPlay]);
   useEffect(() => { langRef.current = lang; }, [lang]);
 
+  // Track route page views in Firebase Analytics
+  useEffect(() => {
+    trackPageView(pathname);
+  }, [pathname]);
+
   const showToast = useCallback(
     (text: string, type: 'info' | 'success' | 'warning' | 'error' = 'info') => {
       setToast({
@@ -242,6 +248,7 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
   const handleArtistsDone = useCallback(
     (wasOnboarding: boolean) => {
       markArtistsOnboarded();
+      trackEvent('save_artists', { count: preferredArtists.length, onboarding: wasOnboarding });
       router.push(wasOnboarding ? '/' : artistReturnPath || '/');
       showToast(
         preferredArtists.length > 0
@@ -339,6 +346,7 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
         .then(() => {
           setCurrentPlayingSong(song);
           setIsPlayingAudio(true);
+          trackEvent('play_preview', { bpm: getSongBpm(song), genre: song.genre_tag });
         })
         .catch((err) => {
           console.warn('Playback error:', err);
@@ -554,6 +562,7 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
       setRecommendedSongs(
         getRecommendedSongs(allSongs, selected.bpm, selected.categories, selected.songs, 8)
       );
+      trackEvent('open_community_playlist', { playlist_id: selected.id, bpm: selected.bpm });
       router.push('/playlist');
       showToast(
         lang === 'ko'
@@ -744,6 +753,12 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
     }
 
     const newPlaylist = buildAndSetPlaylist(songsPool, targetBpm, selectedCategories, preferredArtists);
+    trackEvent('generate_playlist', {
+      bpm: targetBpm,
+      genres: selectedCategories.join(','),
+      track_count: newPlaylist.length,
+      favorite_artists_count: preferredArtists.length,
+    });
     router.push('/playlist');
     showToast(
       preferredArtists.length > 0

@@ -31,6 +31,7 @@ import {
   createAppleMusicPlaylist,
   AppleMusicPlaylistResult,
 } from '@/lib/appleMusic';
+import { trackEvent } from '@/lib/analytics';
 
 const AppleIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -119,6 +120,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setAmResult(result);
     if (result.success) {
       setAmStatus('done');
+      trackEvent('export_playlist', {
+        method: 'apple_music',
+        bpm: targetBpm,
+        track_count: playlist.length,
+      });
       showToast(
         lang === 'ko'
           ? '애플뮤직 보관함에 플레이리스트가 생성되었어요!'
@@ -142,6 +148,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(() => {
         setCopiedType(context);
+        trackEvent('export_playlist', {
+          method: context === 'platform' ? 'platform_copy' : 'text_copy',
+          bpm: targetBpm,
+        });
         showToast(
           lang === 'ko'
             ? `${playlist.length}곡 트랙 목록이 복사되었어요`
@@ -166,6 +176,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     if (navigator.clipboard) {
       navigator.clipboard.writeText(url).then(() => {
         setCopiedType('link');
+        trackEvent('share_playlist', {
+          bpm: targetBpm,
+          genres: selectedCategories.join(','),
+        });
         showToast(
           lang === 'ko'
             ? '공유 링크가 클립보드에 복사되었어요'
@@ -194,6 +208,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const handleDownloadCsv = () => {
     if (!playlist.length) return;
     downloadPlaylistCsv(playlist, targetBpm, currentName, lang);
+    trackEvent('export_playlist', { method: 'csv', bpm: targetBpm });
     showToast(
       lang === 'ko' ? 'CSV 다운로드를 시작합니다' : 'Downloading CSV playlist',
       'success'
@@ -204,6 +219,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const handleDownloadM3u = () => {
     if (!playlist.length) return;
     downloadPlaylistM3u(playlist, targetBpm, currentName, lang);
+    trackEvent('export_playlist', { method: 'm3u8', bpm: targetBpm });
     showToast(
       lang === 'ko' ? 'M3U8 다운로드를 시작합니다' : 'Downloading M3U8 playlist',
       'success'
