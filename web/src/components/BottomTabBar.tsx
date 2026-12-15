@@ -11,7 +11,6 @@ export type AppStep = 'home' | 'bpm' | 'tap' | 'category' | 'artists' | 'playlis
 export interface BottomTabBarProps {
   activeStep: AppStep;
   onSelectStep: (step: AppStep) => void;
-  hasActivePlaylist: boolean;
   lang: AppLanguage;
   isDark: boolean;
   activeZoneColor?: string;
@@ -66,7 +65,6 @@ const TABS: TabItem[] = [
 export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   activeStep,
   onSelectStep,
-  hasActivePlaylist: _hasActivePlaylist,
   lang,
   isDark,
   activeZoneColor = '#C4FF00',

@@ -21,9 +21,9 @@ import {
   Check,
   Share2,
 } from 'lucide-react';
-import { Song, GenreTag, AppLanguage, SavedPlaylist, getSongTitle, getSongArtist } from '@/types/song';
-import { getPlaylistCoverUrl, getSongBpm, getBpmZoneLabel } from '@/lib/playlistGenerator';
-import { getSongArtistMatchTier } from '@/lib/artistClusters';
+import { Song, GenreTag, AppLanguage, SavedPlaylist, getSongTitle, getSongArtist, getSongKey } from '@/types/song';
+import { getPlaylistCoverUrl, getSongBpm, getBpmZoneLabel, getBpmZoneColor } from '@/lib/playlistGenerator';
+import { getExpandedArtistSets, getSongArtistMatchTier } from '@/lib/artistClusters';
 import {
   getYouTubeMusicUrl,
   getSpotifyUrl,
@@ -41,7 +41,6 @@ export interface PlaylistScreenProps {
   recommendedSongs: Song[];
   currentPlayingSong: Song | null;
   isPlayingAudio: boolean;
-  isContinuousPlay: boolean;
   onPlaySong: (song: Song) => void;
   onToggleContinuousPlay: () => void;
   onRemoveSong: (songKey: string) => void;
@@ -50,10 +49,8 @@ export interface PlaylistScreenProps {
   onRefreshRecommendations: () => void;
   onBack: () => void;
   isDark: boolean;
-  onToggleTheme: () => void;
   showToast: (text: string, type?: 'info' | 'success' | 'warning') => void;
   lang: AppLanguage;
-  onToggleLang: () => void;
   initialPlaylistName?: string;
   onSavedToFeed?: (playlist: SavedPlaylist) => void;
   preferredArtists?: string[];
@@ -88,7 +85,6 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
   recommendedSongs,
   currentPlayingSong,
   isPlayingAudio,
-  isContinuousPlay: _isContinuousPlay,
   onPlaySong,
   onToggleContinuousPlay,
   onRemoveSong,
@@ -97,10 +93,8 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
   onRefreshRecommendations,
   onBack,
   isDark,
-  onToggleTheme: _onToggleTheme,
   showToast,
   lang,
-  onToggleLang: _onToggleLang,
   initialPlaylistName,
   onSavedToFeed,
   preferredArtists = [],
@@ -128,8 +122,14 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
   // Mandatory BPM Range Cover Image & Zone metadata
   const coverUrl = getPlaylistCoverUrl(targetBpm);
   const zone = getBpmZoneLabel(targetBpm);
-  const zoneColor = targetBpm <= 130 ? '#C4FF00' : targetBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+  const zoneColor = getBpmZoneColor(targetBpm);
   const isLimeZone = targetBpm <= 130;
+
+  // Precompute expanded artist sets once per preferredArtists change instead of per-row
+  const artistSets = useMemo(
+    () => (preferredArtists.length > 0 ? getExpandedArtistSets(preferredArtists) : null),
+    [preferredArtists]
+  );
 
   // Total duration in minutes / hours
   const totalDurationSec = useMemo(() => {
@@ -545,18 +545,18 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
             <div className="rounded-[24px] bg-white/70 dark:bg-zinc-900/70 backdrop-blur-xl border border-black/5 dark:border-white/10 shadow-xs overflow-hidden divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
               <AnimatePresence mode="popLayout">
                 {playlist.map((song, index) => {
-                  const songKey = song.normalized_key || song.title + song.artist;
+                  const songKey = getSongKey(song);
                   const songBpm = getSongBpm(song);
-                  const songZoneColor = songBpm <= 130 ? '#C4FF00' : songBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+                  const songZoneColor = getBpmZoneColor(songBpm);
                   const isSongLime = songBpm <= 130;
                   const isPlayingThis =
-                    currentPlayingSong?.normalized_key === song.normalized_key && isPlayingAudio;
+                    !!currentPlayingSong && getSongKey(currentPlayingSong) === songKey && isPlayingAudio;
                   const isExactOrClose = Math.abs(songBpm - targetBpm) <= 2;
                   const isExpanded = expandedSongKey === songKey;
 
                   const displayTitle = getSongTitle(song, lang);
                   const displayArtist = getSongArtist(song, lang);
-                  const artistTier = getSongArtistMatchTier(song, preferredArtists);
+                  const artistTier = getSongArtistMatchTier(song, artistSets);
 
                   return (
                     <motion.div
@@ -862,16 +862,16 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
             <div className="rounded-[24px] bg-white/70 dark:bg-zinc-900/70 backdrop-blur-xl border border-black/5 dark:border-white/10 shadow-xs overflow-hidden divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
               <AnimatePresence mode="popLayout">
                 {recommendedSongs.map((song, index) => {
-                  const songKey = song.normalized_key || song.title + song.artist;
+                  const songKey = getSongKey(song);
                   const songBpm = getSongBpm(song);
-                  const recZoneColor = songBpm <= 130 ? '#C4FF00' : songBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+                  const recZoneColor = getBpmZoneColor(songBpm);
                   const isRecLime = songBpm <= 130;
                   const isPlayingThis =
-                    currentPlayingSong?.normalized_key === song.normalized_key && isPlayingAudio;
+                    !!currentPlayingSong && getSongKey(currentPlayingSong) === songKey && isPlayingAudio;
                   const isExactOrClose = Math.abs(songBpm - targetBpm) <= 2;
                   const recTitle = getSongTitle(song, lang);
                   const recArtist = getSongArtist(song, lang);
-                  const artistTier = getSongArtistMatchTier(song, preferredArtists);
+                  const artistTier = getSongArtistMatchTier(song, artistSets);
 
                   return (
                     <motion.div
@@ -1011,7 +1011,6 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
         playlist={playlist}
         targetBpm={targetBpm}
         selectedCategories={selectedCategories}
-        isDark={isDark}
         showToast={showToast}
         playlistName={playlistTitle}
         lang={lang}

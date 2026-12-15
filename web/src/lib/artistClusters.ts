@@ -1,4 +1,4 @@
-import { GenreTag, Song } from '@/types/song';
+import type { GenreTag, Song } from '@/types/song';
 import { SEED_ARTIST_METADATA } from './seedArtistMetadata';
 
 export interface ArtistNode {
@@ -127,6 +127,120 @@ export const ARTIST_SIMILARITY_CLUSTERS: Record<string, string[]> = {
   'ONE OK ROCK': ['MY FIRST STORY', 'UVERworld', 'MAN WITH A MISSION', 'ELLEGARDEN', 'SPYAIR', 'RADWIMPS', 'King Gnu'],
   'RADWIMPS': ['BUMP OF CHICKEN', 'Mrs. GREEN APPLE', 'ONE OK ROCK', 'Kenshi Yonezu', 'Official HIGE DANdism', 'SEKAI NO OWARI'],
   'SPYAIR': ['ELLEGARDEN', 'KANA-BOON', 'ASIAN KUNG-FU GENERATION', 'BLUE ENCOUNT', 'ONE OK ROCK', 'UVERworld', 'UNISON SQUARE GARDEN'],
+
+  // === EXPANDED VIA LOCAL MLX (gemma4:26b) ===
+  // -- BAND --
+  "고고스타": ["혁오", "검정치마", "실리카겔", "새소년"],
+  "원위": ["DAY6", "엔플라잉", "엑스디너리 히어로즈", "QWER", "유다빈밴드", "터치드"],
+  "The Wombats": ["Two Door Cinema Club", "Foals", "Bastille", "Bloc Party", "Kaiser Chiefs", "솔루션스", "글렌체크"],
+  "Bloc Party": ["Foals", "Two Door Cinema Club", "Kaiser Chiefs", "The Wombats", "Bastille", "글렌체크"],
+  "킹스턴 루디스카": ["장기하와 얼굴들", "산울림", "송골매", "들국화", "더 픽스", "전기뱀장어"],
+  "Cage the Elephant": ["Foals", "Bloc Party", "The Wombats", "Two Door Cinema Club", "Kaiser Chiefs", "Bastille"],
+  "FT아일랜드": ["DAY6", "엔플라잉", "엑스디너리 히어로즈", "씨엔블루", "QWER", "유다빈밴드"],
+  "세이수미": ["wave to earth", "새소년", "검정치마", "혁오", "호피폴라"],
+  "Kaiser Chiefs": ["The Wombats", "Bloc Party", "Two Door Cinema Club", "Foals", "Bastille", "솔루션스"],
+  "Two Door Cinema Club": ["The Wombats", "Bloc Party", "Foals", "Kaiser Chiefs", "Bastille", "솔루션스"],
+  "나상현씨밴드": ["데이브레이크", "소란", "루시", "페퍼톤스", "SURL", "아도이"],
+  "산울림": ["송골매", "들국화", "장기하와 얼굴들", "더 픽스", "검정치마", "혁오"],
+  "Foals": ["Bloc Party", "Two Door Cinema Club", "The Wombats", "Kaiser Chiefs", "Bastille", "글렌체크"],
+  "버스커 버스커": ["10CM", "AKMU", "볼빨간사춘기", "제이레빗", "안녕바다", "브로콜리너마저"],
+  "제이레빗": ["볼빨간사춘기", "AKMU", "스텔라장", "백예린", "10CM", "브로콜리너마저"],
+  // -- KPOP --
+  "레드벨벳": ["TWICE", "IVE", "NewJeans", "aespa", "오마이걸", "아이즈원"],
+  "코요태": ["터보", "클론", "싸이", "이정현"],
+  "최예나": ["청하", "선미", "현아", "아이유", "권은비", "STAYC"],
+  "B1A4": ["하이라이트", "블락비", "위너", "인피니트", "틴탑"],
+  "포미닛": ["2NE1", "소녀시대", "f(x)", "티아라", "걸스데이", "에이핑크"],
+  "시크릿": ["티아라", "걸스데이", "레인보우", "에이핑크", "달샤벳", "씨스타"],
+  "이정현": ["싸이", "클론", "터보", "코요태"],
+  "틴탑": ["B1A4", "블락비", "하이라이트", "인피니트", "SF9", "더보이즈"],
+  "STAYC": ["IVE", "NewJeans", "아일릿", "트리플에스", "엔믹스", "LE SSERAFIM"],
+  "트리플에스": ["아일릿", "NewJeans", "IVE", "aespa", "STAYC", "아이즈원"],
+  "ENHYPEN": ["Stray Kids", "ATEEZ", "세븐틴", "라이즈", "투어스", "NCT DREAM"],
+  "제로베이스원": ["ENHYPEN", "라이즈", "투어스", "Stray Kids", "ATEEZ", "NCT DREAM"],
+  "SF9": ["더보이즈", "ATEEZ", "Stray Kids", "세븐틴", "몬스타엑스", "아이콘"],
+  "달샤벳": ["걸스데이", "씨스타", "레인보우", "에이핑크", "티아라"],
+  "터보": ["코요태", "클론", "싸이", "이정현"],
+  // -- ROCK --
+  "갤럭시 익스프레스": ["크라잉넛", "노브레인", "트랜스픽션", "시나위", "크래쉬"],
+  "김사랑": ["넬", "쏜애플", "자우림", "피아", "이브"],
+  "로맨틱펀치": ["자우림", "체리필터", "국카스텐", "쏜애플", "레이지본"],
+  "Billy Talent": ["Rise Against", "Sum 41", "The Used", "AFI", "Green Day", "Blink-182"],
+  "Boys Like Girls": ["Mayday Parade", "Waterparks", "Simple Plan", "Good Charlotte", "Fall Out Boy"],
+  "Foo Fighters": ["Green Day", "Oasis", "Blur", "Coldplay", "Muse"],
+  "Taking Back Sunday": ["The Used", "My Chemical Romance", "Fall Out Boy", "Pierce the Veil", "Mayday Parade"],
+  "The Strokes": ["Arctic Monkeys", "The Hives", "Blur", "Oasis"],
+  "Panic! At The Disco": ["Fall Out Boy", "Paramore", "Good Charlotte", "Avril Lavigne", "Blink-182"],
+  "Simple Plan": ["Sum 41", "Blink-182", "Good Charlotte", "New Found Glory", "Bowling for Soup"],
+  "AFI": ["The Used", "My Chemical Romance", "Rise Against", "Pierce the Veil", "Bring Me The Horizon"],
+  "Pierce the Veil": ["Sleeping With Sirens", "The Used", "Waterparks", "Mayday Parade", "Bring Me The Horizon"],
+  "Biffy Clyro": ["Muse", "Radiohead", "Arctic Monkeys", "Blur"],
+  "The Killers": ["Imagine Dragons", "Coldplay", "Muse", "Arctic Monkeys"],
+  "칵스": ["트랜스픽션", "갤럭시 익스프레스", "크라잉넛", "노브레인"],
+  // -- HIPHOP --
+  "Central Cee": ["Headie One", "Wiley", "Drake", "A$AP Rocky", "Travis Scott"],
+  "Lil Uzi Vert": ["Playboi Carti", "Ken Carson", "Yeat", "Baby Keem", "Travis Scott", "Don Toliver"],
+  "언에듀케이티드 키드": ["지코", "염따", "창모", "기리보이", "박재범"],
+  "Juice WRLD": ["Lil Uzi Vert", "Post Malone", "XXXTENTACION", "Don Toliver"],
+  "Post Malone": ["SZA", "Drake", "Juice WRLD", "Travis Scott", "Doja Cat"],
+  "블루": ["ASH ISLAND", "식케이", "창모", "릴러말즈", "박재범"],
+  "21 Savage": ["Drake", "Metro Boomin", "Future", "J. Cole"],
+  "하온": ["비와이", "창모", "키드밀리", "박재범", "pH-1"],
+  "A$AP Rocky": ["Tyler, The Creator", "Travis Scott", "Kendrick Lamar", "Playboi Carti"],
+  "릴러말즈": ["식케이", "창모", "기리보이", "박재범", "비오"],
+  "머쉬베놈": ["염따", "지코", "창모", "기리보이", "박재범"],
+  "염따": ["창모", "기리보이", "박재범", "지코"],
+  "XXXTENTACION": ["Juice WRLD", "Lil Uzi Vert", "Playboi Carti", "Ken Carson", "Yeat"],
+  "식케이": ["박재범", "릴러말즈", "창모", "pH-1", "그루비룸"],
+  "J. Cole": ["Kendrick Lamar", "Drake", "Nas", "Jay-Z"],
+  // -- EDM --
+  "Kanine": ["Hedex", "Bru-C", "Bou", "Chase & Status", "Dimension", "Sub Focus"],
+  "Macky Gee": ["Andy C", "Roni Size", "Goldie", "Shy FX", "High Contrast", "Metrik"],
+  "Nia Archives": ["Shy FX", "Roni Size", "Goldie", "Overmono", "Chase & Status", "Bicep"],
+  "Scooter": ["The Prodigy", "The Chemical Brothers", "Daft Punk", "Fatboy Slim", "Justice"],
+  "Roni Size": ["Goldie", "Shy FX", "Andy C", "Chase & Status", "Nia Archives"],
+  "Grafix": ["Metrik", "Dimension", "Sub Focus", "Wilkinson", "Netsky", "High Contrast"],
+  "Delta Heavy": ["Pendulum", "Dimension", "Sub Focus", "Chase & Status", "Metrik", "Culture Shock"],
+  "Andy C": ["Macky Gee", "Roni Size", "Goldie", "Shy FX", "Chase & Status", "High Contrast"],
+  "Bru-C": ["Bou", "Sammy Virji", "Hedex", "Chase & Status"],
+  "Tantrum Desire": ["Dimension", "Sub Focus", "Metrik", "Wilkinson", "Hedex", "Chase & Status"],
+  "Chase & Status": ["Hedex", "Bru-C", "Bou", "Andy C", "Sigma", "Nia Archives"],
+  "K motionz": ["Hedex", "Bru-C", "Bou", "Chase & Status", "Sammy Virji"],
+  "Hedex": ["Kanine", "Bru-C", "Bou", "Chase & Status", "Dimension", "Sub Focus"],
+  "Alan Fitzpatrick": ["Adam Beyer", "Charlotte de Witte", "Amelie Lens", "Reinier Zonneveld", "John Summit", "Fisher"],
+  "Amelie Lens": ["Charlotte de Witte", "Adam Beyer", "Reinier Zonneveld", "I Hate Models", "Alan Fitzpatrick"],
+  // -- POP --
+  "OneRepublic": ["Maroon 5", "DNCE", "Charlie Puth", "Ed Sheeran", "Jonas Brothers", "Shawn Mendes"],
+  "5 Seconds of Summer": ["One Direction", "Jonas Brothers", "Harry Styles", "Justin Bieber"],
+  "Walk the Moon": ["Foster the People", "Passion Pit", "The 1975"],
+  "Pitbull": ["Flo Rida", "Black Eyed Peas", "Madonna", "Katy Perry", "Rihanna"],
+  "Billy Joel": ["Elton John", "Michael Jackson", "Madonna"],
+  "Gracie Abrams": ["Taylor Swift", "Olivia Rodrigo", "Billie Eilish", "Sabrina Carpenter", "Conan Gray"],
+  "Ava Max": ["Dua Lipa", "Katy Perry", "Ariana Grande", "Lady Gaga", "Kim Petras"],
+  "Foster the People": ["Passion Pit", "The 1975", "Walk the Moon", "Lorde"],
+  "Tate McRae": ["Sabrina Carpenter", "Olivia Rodrigo", "Madison Beer", "Billie Eilish", "Dua Lipa"],
+  "Sigrid": ["MØ", "Ellie Goulding", "Dua Lipa", "Lorde", "Carly Rae Jepsen"],
+  "Jessie J": ["Christina Aguilera", "Ariana Grande", "Demi Lovato", "Beyoncé", "Rihanna"],
+  "Shawn Mendes": ["Justin Bieber", "Ed Sheeran", "Charlie Puth", "Jonas Brothers", "Harry Styles"],
+  "Ellie Goulding": ["Dua Lipa", "MØ", "Sigrid", "Carly Rae Jepsen", "Lady Gaga"],
+  "Doja Cat": ["Ariana Grande", "Dua Lipa", "Billie Eilish", "Charli xcx", "Kim Petras"],
+  "Flo Rida": ["Pitbull", "Black Eyed Peas", "Madonna", "Katy Perry"],
+  // -- JPOP --
+  "KEYTALK": ["UNISON SQUARE GARDEN", "KANA-BOON", "04 Limited Sazabys", "Polkadot Stingray", "Mrs. GREEN APPLE"],
+  "ELLEGARDEN": ["ONE OK ROCK", "ASIAN KUNG-FU GENERATION", "BUMP OF CHICKEN", "RADWIMPS", "SPYAIR", "coldrain"],
+  "Frederic": ["Mrs. GREEN APPLE", "Sakanaction", "sumika", "Vaundy", "Official HIGE DANdism"],
+  "SHISHAMO": ["Aimyon", "back number", "Polkadot Stingray", "Stereopony", "tuki."],
+  "coldrain": ["ONE OK ROCK", "SiM", "MY FIRST STORY", "Survive Said The Prophet", "SPYAIR"],
+  "DECO*27": ["Ado", "ZUTOMAYO", "Eve", "YOASOBI", "Yorushika", "syudou"],
+  "back number": ["Aimyon", "BUMP OF CHICKEN", "Mrs. GREEN APPLE", "Official HIGE DANdism", "Vaundy"],
+  "Polkadot Stingray": ["SHISHAMO", "Tokyo Jihen", "Sheena Ringo", "KANA-BOON"],
+  "BAND-MAID": ["coldrain", "SiM", "ONE OK ROCK", "SPYAIR", "L'Arc-en-Ciel"],
+  "Kyary Pamyu Pamyu": ["Ado", "YOASOBI", "XG", "imase", "ATARASHII GAKKO!"],
+  "MAN WITH A MISSION": ["ONE OK ROCK", "SPYAIR", "coldrain", "FLOW", "UVERworld"],
+  "XG": ["Ado", "YOASOBI", "imase", "Creepy Nuts"],
+  "L'Arc-en-Ciel": ["FLOW", "RADWIMPS", "ONE OK ROCK", "ASIAN KUNG-FU GENERATION", "BUMP OF CHICKEN"],
+  "LiSA": ["Ado", "YOASOBI", "Eve", "ZUTOMAYO", "Aimer"],
+  "syudou": ["DECO*27", "Ado", "Eve", "ZUTOMAYO", "Yorushika"],
 };
 
 /**
@@ -304,6 +418,49 @@ const ARTIST_ALIAS_TO_CANON: Record<string, string> = {
   '레이디 가가': 'Lady Gaga',
   '저스틴 비버': 'Justin Bieber',
   '마룬 5': 'Maroon 5',
+  // -- Expanded aliases --
+  "gogo star": "고고스타",
+  "onewe": "원위",
+  "ftisland": "FT아일랜드",
+  "say sue me": "세이수미",
+  "band nah": "나상현씨밴드",
+  "sanullim": "산울림",
+  "busker busker": "버스커 버스커",
+  "j rabbit": "제이레빗",
+  "red velvet": "레드벨벳",
+  "koyote": "코요태",
+  "yena": "최예나",
+  "비원에이포": "B1A4",
+  "4minute": "포미닛",
+  "secret": "시크릿",
+  "teen top": "틴탑",
+  "triples": "트리플에스",
+  "dalshabet": "달샤벳",
+  "turbo": "터보",
+  "galaxy express": "갤럭시 익스프레스",
+  "the koxx": "칵스",
+  "uneducated kid": "언에듀케이티드 키드",
+  "bloo": "블루",
+  "haon": "하온",
+  "leellamarz": "릴러말즈",
+  "mushvenom": "머쉬베놈",
+  "sik-k": "식케이",
+  "스쿠터": "Scooter",
+  "delta heavy & hayley may": "Delta Heavy",
+  "bru-c & bou": "Bru-C",
+  "tantrum desire & sophie-grace": "Tantrum Desire",
+  "hedex & eksman": "Hedex",
+  "alan fitzpatrick & rebūke": "Alan Fitzpatrick",
+  "아멜리 렌즈": "Amelie Lens",
+  "charlotte de witte & amelie lens": "Amelie Lens",
+  "원리퍼블릭": "OneRepublic",
+  "도자 캣": "Doja Cat",
+  "데코니나": "DECO*27",
+  "밴드메이드": "BAND-MAID",
+  "캬리 파뮤파뮤": "Kyary Pamyu Pamyu",
+  "엑스지": "XG",
+  "리사": "LiSA",
+  "슈도": "syudou",
 };
 
 export function normalizeArtistKey(raw: string): string {
@@ -328,6 +485,24 @@ function cleanDisplayArtistName(raw: string): string {
   return s.replace(/\s*\(.*?\)\s*/g, '').trim();
 }
 
+// Precompute bidirectional similarity links once at module load
+const BIDIRECTIONAL_CLUSTERS: Map<string, string[]> = (() => {
+  const map = new Map<string, Set<string>>();
+  for (const [seed, relList] of Object.entries(ARTIST_SIMILARITY_CLUSTERS)) {
+    if (!map.has(seed)) map.set(seed, new Set());
+    for (const rel of relList) {
+      map.get(seed)!.add(rel);
+      if (!map.has(rel)) map.set(rel, new Set());
+      map.get(rel)!.add(seed);
+    }
+  }
+  const result = new Map<string, string[]>();
+  for (const [k, set] of map.entries()) {
+    result.set(k, Array.from(set));
+  }
+  return result;
+})();
+
 /**
  * Builds rich ArtistNode metadata from the loaded `allSongs` dataset.
  * Also builds bidirectional similarity links so any artist in the DB can expand related artists.
@@ -335,25 +510,10 @@ function cleanDisplayArtistName(raw: string): string {
 export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<string, ArtistNode> {
   const map = new Map<string, ArtistNode>();
 
-  // Reverse index of similarity clusters
-  const reverseCluster = new Map<string, Set<string>>();
-  for (const [seed, relList] of Object.entries(ARTIST_SIMILARITY_CLUSTERS)) {
-    if (!reverseCluster.has(seed)) reverseCluster.set(seed, new Set());
-    for (const r of relList) {
-      reverseCluster.get(seed)!.add(r);
-      if (!reverseCluster.has(r)) reverseCluster.set(r, new Set());
-      reverseCluster.get(r)!.add(seed);
-    }
-  }
-
   // Pre-seed catalog from static metadata so ArtistSelectScreen renders instantaneously on Vercel
   // even before the full 22,019-song Supabase dataset finishes streaming.
   const hasLiveSongs = allSongs.length > 0;
   for (const [artistKey, seedMeta] of Object.entries(SEED_ARTIST_METADATA)) {
-    const explicitRelated = ARTIST_SIMILARITY_CLUSTERS[artistKey] || [];
-    const revRelated = Array.from(reverseCluster.get(artistKey) || []);
-    const combinedRelated = Array.from(new Set([...explicitRelated, ...revRelated]));
-
     map.set(artistKey, {
       name: seedMeta.name,
       nameKo: seedMeta.nameKo,
@@ -362,7 +522,7 @@ export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<st
       coverUrl: seedMeta.coverUrl || '/logos/logo-green.png',
       trackCount: hasLiveSongs ? 0 : seedMeta.trackCount,
       bpm130_180Count: hasLiveSongs ? 0 : seedMeta.bpm130_180Count,
-      related: combinedRelated,
+      related: [...(BIDIRECTIONAL_CLUSTERS.get(artistKey) || [])],
     });
   }
 
@@ -372,10 +532,6 @@ export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<st
 
     let node = map.get(rawArtist);
     if (!node) {
-      const explicitRelated = ARTIST_SIMILARITY_CLUSTERS[rawArtist] || [];
-      const revRelated = Array.from(reverseCluster.get(rawArtist) || []);
-      const combinedRelated = Array.from(new Set([...explicitRelated, ...revRelated]));
-
       node = {
         name: rawArtist,
         nameKo: cleanDisplayArtistName(s.artist_ko || rawArtist),
@@ -384,7 +540,7 @@ export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<st
         coverUrl: s.cover_url || '/logos/logo-green.png',
         trackCount: 0,
         bpm130_180Count: 0,
-        related: combinedRelated,
+        related: [...(BIDIRECTIONAL_CLUSTERS.get(rawArtist) || [])],
       };
       map.set(rawArtist, node);
     }
@@ -419,31 +575,25 @@ export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<st
   return map;
 }
 
+export interface ExpandedArtistSets {
+  selectedSet: Set<string>;
+  relatedSet: Set<string>;
+}
+
 /**
  * Given a user's selected artists, returns `{ selectedSet, relatedSet }` (normalized artist names).
  */
-export function getExpandedArtistSets(preferredArtists: string[]): {
-  selectedSet: Set<string>;
-  relatedSet: Set<string>;
-} {
+export function getExpandedArtistSets(preferredArtists: string[]): ExpandedArtistSets {
   const selectedSet = new Set<string>(preferredArtists.map(normalizeArtistKey).filter(Boolean));
   const relatedSet = new Set<string>();
 
   for (const artist of selectedSet) {
-    const direct = ARTIST_SIMILARITY_CLUSTERS[artist] || [];
-    for (const rel of direct) {
+    const connected = BIDIRECTIONAL_CLUSTERS.get(artist);
+    if (!connected) continue;
+    for (const rel of connected) {
       const normRel = normalizeArtistKey(rel);
       if (normRel && !selectedSet.has(normRel)) {
         relatedSet.add(normRel);
-      }
-    }
-    // Check reverse cluster links too
-    for (const [k, list] of Object.entries(ARTIST_SIMILARITY_CLUSTERS)) {
-      if (list.includes(artist)) {
-        const normK = normalizeArtistKey(k);
-        if (normK && !selectedSet.has(normK)) {
-          relatedSet.add(normK);
-        }
       }
     }
   }
@@ -454,13 +604,23 @@ export function getExpandedArtistSets(preferredArtists: string[]): {
 /**
  * Checks if a song belongs to one of the user's selected artists ('selected')
  * or a related artist in the similarity cluster ('related').
+ * Accepts either raw preferredArtists[] or precomputed ExpandedArtistSets for O(1) matching in loops.
  */
 export function getSongArtistMatchTier(
   song: Song,
-  preferredArtists: string[]
+  preferredArtistsOrSets: string[] | ExpandedArtistSets | null
 ): 'selected' | 'related' | null {
-  if (!preferredArtists || preferredArtists.length === 0) return null;
-  const { selectedSet, relatedSet } = getExpandedArtistSets(preferredArtists);
+  if (!preferredArtistsOrSets) return null;
+  let selectedSet: Set<string>;
+  let relatedSet: Set<string>;
+
+  if (Array.isArray(preferredArtistsOrSets)) {
+    if (preferredArtistsOrSets.length === 0) return null;
+    ({ selectedSet, relatedSet } = getExpandedArtistSets(preferredArtistsOrSets));
+  } else {
+    if (preferredArtistsOrSets.selectedSet.size === 0) return null;
+    ({ selectedSet, relatedSet } = preferredArtistsOrSets);
+  }
 
   const candidates = [
     normalizeArtistKey(song.artist),

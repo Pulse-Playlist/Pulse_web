@@ -26,14 +26,16 @@ function getClientIp(req: NextRequest): string {
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Never rate-limit the rate-limit page itself, static assets, or Next.js internals
+  // Never rate-limit the rate-limit page, static assets, Next.js internals, or router prefetches
   if (
     pathname.startsWith('/rate-limit') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/logos') ||
     pathname.startsWith('/covers') ||
     pathname.startsWith('/data') ||
-    pathname.includes('.')
+    pathname.includes('.') ||
+    req.headers.get('next-router-prefetch') === '1' ||
+    req.headers.get('purpose') === 'prefetch'
   ) {
     return NextResponse.next();
   }

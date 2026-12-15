@@ -6,11 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --experimental-strip-types --no-warnings --import ./src/lib/__tests__/loader.mjs --test src/lib/__tests__/core.test.ts"
   },
   "dependencies": {
     "@types/canvas-confetti": "^1.9.0",
     "canvas-confetti": "^1.9.4",
+    "firebase": "^13.4.0",
     "framer-motion": "^14.6.0",
     "jose": "^6.2.13",
     "lucide-react": "^0.475.0",

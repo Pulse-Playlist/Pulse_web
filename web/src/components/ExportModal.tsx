@@ -18,6 +18,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { Song, GenreTag, AppLanguage } from '@/types/song';
+import { getBpmZoneColor } from '@/lib/playlistGenerator';
 import {
   PLATFORMS,
   PlatformKey,
@@ -30,6 +31,7 @@ import {
   createAppleMusicPlaylist,
   AppleMusicPlaylistResult,
 } from '@/lib/appleMusic';
+import { trackEvent } from '@/lib/analytics';
 
 const AppleIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -43,7 +45,6 @@ interface ExportModalProps {
   playlist: Song[];
   targetBpm: number;
   selectedCategories: GenreTag[];
-  isDark: boolean;
   showToast: (text: string, type?: 'info' | 'success' | 'warning') => void;
   playlistName?: string;
   lang?: AppLanguage;
@@ -94,10 +95,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [amProgressMessage, setAmProgressMessage] = useState<string>('');
   const [amResult, setAmResult] = useState<AppleMusicPlaylistResult | null>(null);
 
-  if (!isOpen) return null;
-
   // Synchronized BPM Zone Color
-  const zoneColor = targetBpm <= 130 ? '#C4FF00' : targetBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+  const zoneColor = getBpmZoneColor(targetBpm);
   const isLime = targetBpm <= 130;
 
   // Create playlist directly in Apple Music library
@@ -121,6 +120,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setAmResult(result);
     if (result.success) {
       setAmStatus('done');
+      trackEvent('export_playlist', {
+        method: 'apple_music',
+        bpm: targetBpm,
+        track_count: playlist.length,
+      });
       showToast(
         lang === 'ko'
           ? '애플뮤직 보관함에 플레이리스트가 생성되었어요!'
@@ -144,6 +148,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(() => {
         setCopiedType(context);
+        trackEvent('export_playlist', {
+          method: context === 'platform' ? 'platform_copy' : 'text_copy',
+          bpm: targetBpm,
+        });
         showToast(
           lang === 'ko'
             ? `${playlist.length}곡 트랙 목록이 복사되었어요`
@@ -168,6 +176,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     if (navigator.clipboard) {
       navigator.clipboard.writeText(url).then(() => {
         setCopiedType('link');
+        trackEvent('share_playlist', {
+          bpm: targetBpm,
+          genres: selectedCategories.join(','),
+        });
         showToast(
           lang === 'ko'
             ? '공유 링크가 클립보드에 복사되었어요'
@@ -196,6 +208,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const handleDownloadCsv = () => {
     if (!playlist.length) return;
     downloadPlaylistCsv(playlist, targetBpm, currentName, lang);
+    trackEvent('export_playlist', { method: 'csv', bpm: targetBpm });
     showToast(
       lang === 'ko' ? 'CSV 다운로드를 시작합니다' : 'Downloading CSV playlist',
       'success'
@@ -206,6 +219,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const handleDownloadM3u = () => {
     if (!playlist.length) return;
     downloadPlaylistM3u(playlist, targetBpm, currentName, lang);
+    trackEvent('export_playlist', { method: 'm3u8', bpm: targetBpm });
     showToast(
       lang === 'ko' ? 'M3U8 다운로드를 시작합니다' : 'Downloading M3U8 playlist',
       'success'
@@ -220,7 +234,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      {isOpen && (
+      <div key="export-modal-root" className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
         {/* Backdrop overlay */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -609,6 +624,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 };

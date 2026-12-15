@@ -12,7 +12,6 @@ import {
   VolumeX,
   Activity,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import {
   playDialTick,
   startBpmMetronome,
@@ -28,9 +27,7 @@ interface BpmScreenProps {
   onNext: () => void;
   onBack: () => void;
   isDark: boolean;
-  onToggleTheme: () => void;
   lang?: AppLanguage;
-  onToggleLang?: () => void;
 }
 
 const BPM_PRESETS = [
@@ -48,9 +45,7 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
   onNext,
   onBack,
   isDark,
-  onToggleTheme,
   lang = 'ko',
-  onToggleLang,
 }) => {
   const [inputText, setInputText] = useState(String(bpm));
   const [isPlayingBeat, setIsPlayingBeat] = useState(false);

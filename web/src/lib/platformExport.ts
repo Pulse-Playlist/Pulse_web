@@ -1,4 +1,4 @@
-import { Song, GenreTag, AppLanguage, getSongTitle, getSongArtist } from '@/types/song';
+import { type Song, type GenreTag, type AppLanguage, getSongTitle, getSongArtist } from '@/types/song';
 import { getSongBpm } from './playlistGenerator';
 
 export type PlatformKey = 'youtube_music' | 'spotify' | 'apple_music' | 'melon' | 'bugs';
@@ -34,21 +34,6 @@ export function getBugsUrl(song: Song): string {
     return `https://music.bugs.co.kr/track/${song.bugs_track_id}`;
   }
   return `https://music.bugs.co.kr/search/integrated?q=${encodeURIComponent(song.artist + ' ' + song.title)}`;
-}
-
-export function getPlatformTrackUrl(platform: PlatformKey, song: Song): string {
-  switch (platform) {
-    case 'youtube_music':
-      return getYouTubeMusicUrl(song);
-    case 'spotify':
-      return getSpotifyUrl(song);
-    case 'apple_music':
-      return getAppleMusicUrl(song);
-    case 'melon':
-      return getMelonUrl(song);
-    case 'bugs':
-      return getBugsUrl(song);
-  }
 }
 
 export interface PlatformMetadata {
@@ -121,54 +106,11 @@ export const PLATFORMS: Record<PlatformKey, PlatformMetadata> = {
   },
 };
 
-export const CONVERTER_SERVICES = [
-  {
-    name: 'TuneMyMusic 무료 변환기',
-    badge: '추천 No.1',
-    description: '복사된 트랙 텍스트를 붙여넣으면 YouTube Music / Spotify / Apple Music에 10초 만에 플리가 생성됩니다.',
-    url: 'https://www.tunemymusic.com/transfer',
-    actionText: 'TuneMyMusic에서 플리 만들기',
-  },
-  {
-    name: 'Soundiiz 텍스트 변환기',
-    badge: 'CSV 지원',
-    description: 'CSV 파일 업로드 또는 텍스트 입력으로 모든 음원 플랫폼 간에 플레이리스트를 변환합니다.',
-    url: 'https://soundiiz.com',
-    actionText: 'Soundiiz 열기',
-  },
-  {
-    name: 'Spotlistr 변환기',
-    badge: 'Spotify 전용',
-    description: '텍스트 박스에 30곡 붙여넣기로 스포티파이 공개/비공개 플레이리스트를 즉시 생성합니다.',
-    url: 'https://www.spotlistr.com/search/textbox',
-    actionText: 'Spotlistr 열기',
-  },
-];
-
 /**
  * Clean `Artist - Title` lines (standard format accepted by TuneMyMusic, Soundiiz, Spotlistr, and Melon/Spotify text importers).
  */
 export function formatTracklistForImport(playlist: Song[], lang: AppLanguage = 'ko'): string {
   return playlist.map((song) => `${getSongArtist(song, lang)} - ${getSongTitle(song, lang)}`).join('\n');
-}
-
-/**
- * Detailed tracklist formatted with index, BPM, and genre.
- */
-export function formatTracklistDetailed(
-  playlist: Song[],
-  targetBpm: number,
-  lang: AppLanguage = 'ko',
-  customPlaylistName?: string
-): string {
-  const lines = playlist.map((song, idx) => {
-    const bpm = getSongBpm(song);
-    return `${idx + 1}. ${getSongArtist(song, lang)} - ${getSongTitle(song, lang)} (${bpm} BPM)`;
-  });
-  const name =
-    customPlaylistName ||
-    (lang === 'en' ? `PULSE RUN ${targetBpm} BPM Running Mix` : `PULSE RUN ${targetBpm} BPM 러닝 믹스`);
-  return `🏃 ${name} (${playlist.length}${lang === 'en' ? ' tracks' : '곡'})\n\n${lines.join('\n')}\n\nhttps://pulserun.app`;
 }
 
 /**
@@ -245,11 +187,9 @@ export function downloadPlaylistM3u(
 export function getShareableUrl(targetBpm: number, categories: GenreTag[]): string {
   const cats = categories.join(',');
   if (typeof window !== 'undefined' && window.location) {
-    const origin = window.location.origin;
-    const pathname = window.location.pathname;
-    return `${origin}${pathname}?bpm=${targetBpm}&cats=${encodeURIComponent(cats)}`;
+    return `${window.location.origin}/playlist?bpm=${targetBpm}&cats=${encodeURIComponent(cats)}`;
   }
-  return `https://pulserun.app/?bpm=${targetBpm}&cats=${encodeURIComponent(cats)}`;
+  return `https://pulserun.app/playlist?bpm=${targetBpm}&cats=${encodeURIComponent(cats)}`;
 }
 
 /**

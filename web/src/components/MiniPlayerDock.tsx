@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Song, AppLanguage, getSongTitle, getSongArtist } from '@/types/song';
-import { getSongBpm } from '@/lib/playlistGenerator';
+import { getSongBpm, getBpmZoneColor } from '@/lib/playlistGenerator';
 
 export interface MiniPlayerDockProps {
   currentSong: Song | null;
@@ -21,7 +21,6 @@ export interface MiniPlayerDockProps {
   onTogglePlay: () => void;
   onClose: () => void;
   onNext?: () => void;
-  onPrev?: () => void;
   lang?: AppLanguage;
   onOpenPlaylist?: () => void;
   targetBpm?: number;
@@ -35,7 +34,6 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
   onTogglePlay,
   onClose,
   onNext,
-  onPrev: _onPrev,
   lang = 'ko',
   onOpenPlaylist,
   targetBpm = 160,
@@ -71,20 +69,16 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
     };
   }, [isPlaying, currentSong, duration, audioRef]);
 
-  // Critical Space Fix: When !currentSong, return null to avoid stealing screen space and colliding with bottom CTAs
-  if (!currentSong) {
-    return null;
-  }
-
-  const songBpm = getSongBpm(currentSong) || targetBpm;
-  const songZoneColor = songBpm <= 130 ? '#C4FF00' : songBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+  const songBpm = currentSong ? getSongBpm(currentSong) || targetBpm : targetBpm;
+  const songZoneColor = getBpmZoneColor(songBpm);
   const isLime = songBpm <= 130;
-  const title = getSongTitle(currentSong, lang);
-  const artist = getSongArtist(currentSong, lang);
+  const title = currentSong ? getSongTitle(currentSong, lang) : '';
+  const artist = currentSong ? getSongArtist(currentSong, lang) : '';
 
   return (
     <AnimatePresence>
-      <div className="fixed bottom-[76px] inset-x-0 z-40 flex justify-center pointer-events-none px-4">
+      {currentSong && (
+      <div key="mini-player-dock" className="fixed bottom-[76px] inset-x-0 z-40 flex justify-center pointer-events-none px-4">
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -192,6 +186,7 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 };

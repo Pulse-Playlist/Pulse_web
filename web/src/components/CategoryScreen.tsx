@@ -6,6 +6,7 @@ import { ChevronLeft, Check, ArrowRight, Layers, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { GenreTag, AppLanguage } from '@/types/song';
+import { getBpmZoneColor } from '@/lib/playlistGenerator';
 import { playPopSound, playSuccessFanfare, playDialTick } from '@/lib/soundEffects';
 
 interface CategoryScreenProps {
@@ -14,10 +15,8 @@ interface CategoryScreenProps {
   onNext: () => void;
   onBack: () => void;
   isDark: boolean;
-  onToggleTheme: () => void;
   showToast: (text: string, type?: 'info' | 'warning' | 'error') => void;
   lang?: AppLanguage;
-  onToggleLang?: () => void;
   targetBpm?: number;
 }
 
@@ -79,17 +78,15 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
   onNext,
   onBack,
   isDark,
-  onToggleTheme,
   showToast,
   lang = 'ko',
-  onToggleLang,
   targetBpm = 160,
 }) => {
   const [shakingId, setShakingId] = useState<GenreTag | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const brandLogo = isDark ? '/logos/logo-dark.png' : '/logos/logo-green.png';
 
-  const zoneColor = targetBpm <= 130 ? '#C4FF00' : targetBpm <= 160 ? '#3B82F6' : '#FF4B4B';
+  const zoneColor = getBpmZoneColor(targetBpm);
   const isLime = targetBpm <= 130;
 
   const handleCardClick = (catId: GenreTag) => {

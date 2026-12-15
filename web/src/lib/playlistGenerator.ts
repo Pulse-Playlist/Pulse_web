@@ -1,5 +1,9 @@
-import { GenreTag, Song } from '@/types/song';
-import { getSongArtistMatchTier } from './artistClusters';
+import { type GenreTag, type Song, getSongKey } from '@/types/song';
+import {
+  type ExpandedArtistSets,
+  getExpandedArtistSets,
+  getSongArtistMatchTier,
+} from './artistClusters';
 
 /**
  * Returns the true musical BPM of a song (`Math.round(raw_bpm)`).
@@ -63,15 +67,12 @@ export function weightedShuffleByPopularity(songs: Song[]): Song[] {
 }
 
 /**
- * Truly random Fisher-Yates shuffle.
+ * BPM Zone accent color: <=130 Green (#C4FF00), 131~160 Blue (#3B82F6), 161+ Red (#FF4B4B).
  */
-export function shuffleArray<T>(array: T[]): T[] {
-  const arr = [...array];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
+export function getBpmZoneColor(bpm: number): string {
+  if (bpm <= 130) return '#C4FF00';
+  if (bpm <= 160) return '#3B82F6';
+  return '#FF4B4B';
 }
 
 /**
@@ -113,6 +114,27 @@ export function getBpmZoneLabel(bpm: number): { label: string; color: string } {
  * - Normalizes each returned song's `running_bpm` to its matched BPM in `[targetBpm - 2, targetBpm + 2]`
  *   so every badge displays the exact matched BPM.
  */
+function orderByArtistPreference(songs: Song[], artistSets: ExpandedArtistSets | null): Song[] {
+  if (!artistSets) return weightedShuffleByPopularity(songs);
+
+  const tier1: Song[] = [];
+  const tier2: Song[] = [];
+  const tier3: Song[] = [];
+
+  for (const s of songs) {
+    const tier = getSongArtistMatchTier(s, artistSets);
+    if (tier === 'selected') tier1.push(s);
+    else if (tier === 'related') tier2.push(s);
+    else tier3.push(s);
+  }
+
+  return [
+    ...weightedShuffleByPopularity(tier1),
+    ...weightedShuffleByPopularity(tier2),
+    ...weightedShuffleByPopularity(tier3),
+  ];
+}
+
 export function generatePlaylist(
   allSongs: Song[],
   targetBpm: number,
@@ -124,75 +146,39 @@ export function generatePlaylist(
   }
 
   const categoryQuota = Math.floor(30 / selectedCategories.length);
+  const artistSets = preferredArtists.length > 0 ? getExpandedArtistSets(preferredArtists) : null;
+
+  // Single pass over allSongs to bucket matches per selected category
+  const buckets = new Map<GenreTag, Song[]>();
+  for (const cat of selectedCategories) {
+    buckets.set(cat, []);
+  }
+  for (const s of allSongs) {
+    const bucket = buckets.get(s.genre_tag);
+    if (bucket && isSongWithinTargetBpm(s, targetBpm, 2)) {
+      bucket.push(s);
+    }
+  }
+
   const pickedSongs: Song[] = [];
   const pickedKeys = new Set<string>();
 
   for (const cat of selectedCategories) {
-    const matchingCategorySongs = allSongs.filter(
-      (s) => s.genre_tag === cat && isSongWithinTargetBpm(s, targetBpm, 2)
-    );
-
-    let orderedPool: Song[];
-    if (preferredArtists && preferredArtists.length > 0) {
-      const tier1: Song[] = [];
-      const tier2: Song[] = [];
-      const tier3: Song[] = [];
-
-      for (const s of matchingCategorySongs) {
-        const tier = getSongArtistMatchTier(s, preferredArtists);
-        if (tier === 'selected') tier1.push(s);
-        else if (tier === 'related') tier2.push(s);
-        else tier3.push(s);
-      }
-
-      orderedPool = [
-        ...weightedShuffleByPopularity(tier1),
-        ...weightedShuffleByPopularity(tier2),
-        ...weightedShuffleByPopularity(tier3),
-      ];
-    } else {
-      orderedPool = weightedShuffleByPopularity(matchingCategorySongs);
-    }
-
+    const orderedPool = orderByArtistPreference(buckets.get(cat) || [], artistSets);
     let countForCat = 0;
 
     for (const s of orderedPool) {
       if (countForCat >= categoryQuota) break;
-      const key = s.normalized_key || s.title + s.artist;
+      const key = getSongKey(s);
       if (pickedKeys.has(key)) continue;
 
       pickedKeys.add(key);
-      const matchedBpm = getSongBpm(s);
-      pickedSongs.push({
-        ...s,
-        running_bpm: matchedBpm,
-      });
+      pickedSongs.push({ ...s, running_bpm: getSongBpm(s) });
       countForCat += 1;
     }
   }
 
-  // If preferredArtists are active, keep preferred & related tracks near the top of the playlist,
-  // ordered with popularity-weighted priority
-  if (preferredArtists && preferredArtists.length > 0) {
-    const topPreferred: Song[] = [];
-    const topRelated: Song[] = [];
-    const rest: Song[] = [];
-
-    for (const s of pickedSongs) {
-      const tier = getSongArtistMatchTier(s, preferredArtists);
-      if (tier === 'selected') topPreferred.push(s);
-      else if (tier === 'related') topRelated.push(s);
-      else rest.push(s);
-    }
-
-    return [
-      ...weightedShuffleByPopularity(topPreferred),
-      ...weightedShuffleByPopularity(topRelated),
-      ...weightedShuffleByPopularity(rest),
-    ];
-  }
-
-  return weightedShuffleByPopularity(pickedSongs);
+  return orderByArtistPreference(pickedSongs, artistSets);
 }
 
 /**
@@ -208,38 +194,20 @@ export function getRecommendedSongs(
   limit = 10,
   preferredArtists: string[] = []
 ): Song[] {
-  const playlistKeySet = new Set(playlistSongs.map((s) => s.normalized_key || s.title + s.artist));
+  const categorySet = new Set<GenreTag>(selectedCategories);
+  const playlistKeySet = new Set(playlistSongs.map(getSongKey));
+  const artistSets = preferredArtists.length > 0 ? getExpandedArtistSets(preferredArtists) : null;
 
-  const eligible = allSongs
-    .filter(
-      (s) =>
-        selectedCategories.includes(s.genre_tag) &&
-        !playlistKeySet.has(s.normalized_key || s.title + s.artist) &&
-        isSongWithinTargetBpm(s, targetBpm, 2)
-    )
-    .map((s) => ({
-      ...s,
-      running_bpm: getSongBpm(s),
-    }));
-
-  if (preferredArtists && preferredArtists.length > 0) {
-    const tier1: Song[] = [];
-    const tier2: Song[] = [];
-    const tier3: Song[] = [];
-
-    for (const s of eligible) {
-      const tier = getSongArtistMatchTier(s, preferredArtists);
-      if (tier === 'selected') tier1.push(s);
-      else if (tier === 'related') tier2.push(s);
-      else tier3.push(s);
+  const eligible: Song[] = [];
+  for (const s of allSongs) {
+    if (
+      categorySet.has(s.genre_tag) &&
+      !playlistKeySet.has(getSongKey(s)) &&
+      isSongWithinTargetBpm(s, targetBpm, 2)
+    ) {
+      eligible.push({ ...s, running_bpm: getSongBpm(s) });
     }
-
-    return [
-      ...weightedShuffleByPopularity(tier1),
-      ...weightedShuffleByPopularity(tier2),
-      ...weightedShuffleByPopularity(tier3),
-    ].slice(0, limit);
   }
 
-  return weightedShuffleByPopularity(eligible).slice(0, limit);
+  return orderByArtistPreference(eligible, artistSets).slice(0, limit);
 }

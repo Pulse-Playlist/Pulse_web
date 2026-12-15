@@ -2,9 +2,10 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, RotateCcw, Check, Sparkles, Activity } from 'lucide-react';
+import { ChevronLeft, RotateCcw, Check, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { playTapKick } from '@/lib/soundEffects';
+import { getBpmZoneColor } from '@/lib/playlistGenerator';
 import { AppLanguage } from '@/types/song';
 
 interface TapTempoScreenProps {
@@ -12,9 +13,7 @@ interface TapTempoScreenProps {
   onConfirmBpm: (bpm: number) => void;
   onBack: () => void;
   isDark: boolean;
-  onToggleTheme: () => void;
   lang?: AppLanguage;
-  onToggleLang?: () => void;
 }
 
 interface FloatingBadge {
@@ -32,9 +31,7 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
   onConfirmBpm,
   onBack,
   isDark,
-  onToggleTheme,
   lang = 'ko',
-  onToggleLang,
 }) => {
   const [taps, setTaps] = useState<number[]>([]);
   const [measuredBpm, setMeasuredBpm] = useState<number | null>(null);
@@ -65,12 +62,7 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
 
   // Determine dynamic color based on measured or initial BPM
   const currentEffectiveBpm = measuredBpm || initialBpm;
-  const getBpmColor = (val: number) => {
-    if (val <= 130) return '#C4FF00';
-    if (val <= 160) return '#3B82F6';
-    return '#FF4B4B';
-  };
-  const activeColor = getBpmColor(currentEffectiveBpm);
+  const activeColor = getBpmZoneColor(currentEffectiveBpm);
 
   const handleTap = () => {
     const now = performance.now();
