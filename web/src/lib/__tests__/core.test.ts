@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { type Song, getSongKey } from '../../types/song';
+import { type Song, getSizedCoverUrl, getSongKey } from '../../types/song';
 import {
   getExpandedArtistSets,
   getSongArtistMatchTier,
@@ -44,6 +44,18 @@ test('getSongKey falls back safely when normalized_key is empty', () => {
   const s2 = makeSong({ title: 'A', artist: 'C', normalized_key: '' });
   assert.notEqual(getSongKey(s1), getSongKey(s2));
   assert.equal(getSongKey(makeSong({ normalized_key: 'k1' })), 'k1');
+});
+
+test('getSizedCoverUrl resizes Apple mzstatic URLs and preserves others', () => {
+  assert.equal(
+    getSizedCoverUrl('https://is1-ssl.mzstatic.com/image/thumb/a/b/600x600bb.jpg', 100),
+    'https://is1-ssl.mzstatic.com/image/thumb/a/b/100x100bb.jpg'
+  );
+  assert.equal(
+    getSizedCoverUrl('https://cdnimg.melon.co.kr/cm2/album/images/120.jpg', 100),
+    'https://cdnimg.melon.co.kr/cm2/album/images/120.jpg'
+  );
+  assert.equal(getSizedCoverUrl('/logos/logo-green.png', 200), '/logos/logo-green.png');
 });
 
 test('getBpmZoneColor matches zone boundaries', () => {

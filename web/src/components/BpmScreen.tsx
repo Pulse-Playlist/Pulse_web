@@ -200,7 +200,7 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
 
           <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/60 dark:bg-zinc-900/60 backdrop-blur-md border border-black/5 dark:border-white/10 shadow-sm">
             <div className="relative w-5 h-5 rounded-full overflow-hidden border border-zinc-200 dark:border-zinc-800">
-              <Image src={brandLogo} alt="PULSE" fill className="object-cover" />
+              <Image src={brandLogo} alt="PULSE" fill sizes="20px" className="object-cover" />
             </div>
             <span className="font-black tracking-widest text-xs uppercase font-display text-zinc-900 dark:text-white">
               PULSE
@@ -303,7 +303,7 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <div className="relative w-7 h-7 rounded-lg overflow-hidden border border-black/5 dark:border-white/10 shadow-sm">
-                <Image src={zone.logo} alt="Zone Cover" fill className="object-cover" />
+                <Image src={zone.logo} alt="Zone Cover" fill sizes="28px" className="object-cover" />
               </div>
               <span className="text-xs font-black tracking-wide text-zinc-800 dark:text-zinc-200">
                 PULSE Engine

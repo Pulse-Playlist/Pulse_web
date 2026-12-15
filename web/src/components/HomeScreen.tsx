@@ -23,6 +23,7 @@ import {
   getSongTitle,
   getSongArtist,
   getSongKey,
+  getSizedCoverUrl,
 } from '@/types/song';
 import { getPlaylistCoverUrl, getSongBpm } from '@/lib/playlistGenerator';
 
@@ -494,7 +495,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <div className="w-12 h-12 rounded-xl overflow-hidden relative shrink-0 bg-zinc-200 dark:bg-zinc-800 border border-black/5 dark:border-white/10 shadow-xs">
                         {song.cover_url ? (
                           <Image
-                            src={song.cover_url}
+                            src={getSizedCoverUrl(song.cover_url, 100)}
                             alt={song.title}
                             fill
                             className="object-cover"
@@ -613,7 +614,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 >
                   {/* Square Artwork */}
                   <div className="w-[148px] h-[148px] rounded-[18px] overflow-hidden relative bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm group-hover:scale-[1.02] transition-transform">
-                    <Image src={cover} alt={pl.name} fill className="object-cover" unoptimized />
+                    <Image src={cover} alt={pl.name} fill sizes="148px" className="object-cover" />
 
                     {/* Top-left pill badge */}
                     <div className="absolute top-2 left-2">

@@ -57,6 +57,16 @@ export function getSongArtist(song: Song, lang: AppLanguage = 'ko'): string {
   return song.artist_ko || song.artist || '';
 }
 
+/**
+ * Downsizes Apple Music mzstatic.com 600x600 cover URLs at the CDN edge to avoid
+ * decoding multi-megabyte bitmaps for small thumbnails without burning Vercel image quota.
+ */
+export function getSizedCoverUrl(url: string, size: 100 | 200 | 300): string {
+  return url.includes('mzstatic.com/')
+    ? url.replace(/\/\d+x\d+bb\.jpg$/, `/${size}x${size}bb.jpg`)
+    : url;
+}
+
 export interface SavedPlaylist {
   id: string;
   name: string;
