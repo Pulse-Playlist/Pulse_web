@@ -31,12 +31,36 @@ SONGS_JSON_PATH = DATA_DIR / "songs.json"
 ARTIST_CLUSTERS_TS_PATH = PROJECT_ROOT / "web" / "src" / "lib" / "artistClusters.ts"
 SEED_ARTIST_META_TS_PATH = PROJECT_ROOT / "web" / "src" / "lib" / "seedArtistMetadata.ts"
 
+def load_local_env() -> None:
+    """Loads key=value pairs from crawler/.env and web/.env.local without extra deps."""
+    for env_path in (BASE_DIR / ".env", PROJECT_ROOT / "web" / ".env.local"):
+        if not env_path.exists():
+            continue
+        for raw in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            if k and k not in os.environ:
+                os.environ[k] = v
+
+
+load_local_env()
+
 DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 DEFAULT_MODEL = os.getenv("PULSE_LLM_MODEL", "gemma4:26b")
-DEFAULT_SUPABASE_URL = os.getenv("SUPABASE_URL", "https://imirpbaghyveiujjytrp.supabase.co")
-DEFAULT_SUPABASE_KEY = os.getenv(
-    "SUPABASE_PUBLISHABLE_KEY",
-    "sb_publishable_JVjucS8DqbA_XCF0amgm0w_WYxHPH3V",
+DEFAULT_SUPABASE_URL = (
+    os.getenv("SUPABASE_URL")
+    or os.getenv("NEXT_PUBLIC_SUPABASE_URL")
+    or "https://imirpbaghyveiujjytrp.supabase.co"
+)
+DEFAULT_SUPABASE_KEY = (
+    os.getenv("SUPABASE_SECRET_KEY")
+    or os.getenv("SUPABASE_PUBLISHABLE_KEY")
+    or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+    or "sb_publishable_JVjucS8DqbA_XCF0amgm0w_WYxHPH3V"
 )
 
 VALID_GENRES = ["band", "kpop", "rock", "hiphop", "edm", "pop", "jpop"]
@@ -56,8 +80,11 @@ def http_json(
     if headers:
         req_headers.update(headers)
     req = urllib.request.Request(url, data=data, headers=req_headers, method="POST" if data else "GET")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Request failed ({url}): {exc}") from exc
 
 
 def call_ollama_json(
@@ -536,8 +563,8 @@ def main() -> None:
     args = parser.parse_args()
     try:
         args.func(args)
-    except urllib.error.URLError as exc:
-        print(f"[ERROR] Request failed: {exc}", file=sys.stderr)
+    except (urllib.error.URLError, RuntimeError) as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
         sys.exit(1)
 
 
