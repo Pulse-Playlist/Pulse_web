@@ -29,6 +29,7 @@ PROJECT_ROOT = BASE_DIR.parent
 DATA_DIR = BASE_DIR / "data"
 SONGS_JSON_PATH = DATA_DIR / "songs.json"
 ARTIST_CLUSTERS_TS_PATH = PROJECT_ROOT / "web" / "src" / "lib" / "artistClusters.ts"
+SEED_ARTIST_META_TS_PATH = PROJECT_ROOT / "web" / "src" / "lib" / "seedArtistMetadata.ts"
 
 DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 DEFAULT_MODEL = os.getenv("PULSE_LLM_MODEL", "gemma4:26b")
@@ -286,25 +287,50 @@ def extract_curated_artists() -> Set[str]:
     m = re.search(r"export const ARTIST_SIMILARITY_CLUSTERS[^=]*=\s*\{([\s\S]*?)\n\};", text)
     if not m:
         return set()
-    return set(re.findall(r"^\s*'([^']+)'\s*:", m.group(1), flags=re.MULTILINE))
+    return set(re.findall(r"^\s*['\"]([^'\"]+)['\"]\s*:", m.group(1), flags=re.MULTILINE))
+
+
+def load_seed_artist_metadata() -> Dict[str, Dict[str, Any]]:
+    if not SEED_ARTIST_META_TS_PATH.exists():
+        return {}
+    text = SEED_ARTIST_META_TS_PATH.read_text(encoding="utf-8")
+    m = re.search(r"SEED_ARTIST_METADATA[^=]*=\s*(\{[\s\S]*\});", text)
+    if not m:
+        return {}
+    return json.loads(m.group(1))
 
 
 def cmd_expand_clusters(args: argparse.Namespace) -> None:
-    songs_path = Path(args.songs) if args.songs else None
-    songs = load_songs(limit=args.scan_limit, songs_path=songs_path)
-    counts: Counter[str] = Counter()
-    artist_genre: Dict[str, Counter[str]] = {}
-    for s in songs:
-        a = s["artist"].strip()
-        if not a:
-            continue
-        counts[a] += 1
-        artist_genre.setdefault(a, Counter())[s["genre_tag"]] += 1
-
     curated = extract_curated_artists()
-    pool_artists = [a for a, _ in counts.most_common(400)]
-    targets = [a for a, _ in counts.most_common(args.scan_limit) if a not in curated][: args.top]
-    print(f"[expand-clusters] db_artists={len(counts)}, curated={len(curated)}, targets={len(targets)}")
+    seed_meta = load_seed_artist_metadata()
+
+    # Use local seedArtistMetadata.ts (522 real PULSE DB artists) if --from-seed or no local songs.json
+    if args.from_seed or (not args.songs and not SONGS_JSON_PATH.exists() and seed_meta):
+        by_genre: Dict[str, List[Dict[str, Any]]] = {g: [] for g in VALID_GENRES}
+        for artist_name, meta in seed_meta.items():
+            g = meta.get("genre")
+            if g in by_genre:
+                by_genre[g].append(meta)
+        valid_pool = set(seed_meta.keys())
+        print(f"[expand-clusters] source=seedArtistMetadata.ts, total={len(seed_meta)}, curated={len(curated)}")
+    else:
+        songs_path = Path(args.songs) if args.songs else None
+        songs = load_songs(limit=args.scan_limit, songs_path=songs_path)
+        counts: Counter[str] = Counter()
+        artist_genre: Dict[str, Counter[str]] = {}
+        for s in songs:
+            a = s["artist"].strip()
+            if not a:
+                continue
+            counts[a] += 1
+            artist_genre.setdefault(a, Counter())[s["genre_tag"]] += 1
+        by_genre = {g: [] for g in VALID_GENRES}
+        for a, cnt in counts.items():
+            g = artist_genre[a].most_common(1)[0][0]
+            if g in by_genre:
+                by_genre[g].append({"name": a, "nameKo": a, "nameEn": a, "genre": g, "trackCount": cnt, "bpm130_180Count": cnt})
+        valid_pool = set(counts.keys())
+        print(f"[expand-clusters] source=songs, total={len(counts)}, curated={len(curated)}")
 
     schema = {
         "type": "object",
@@ -328,44 +354,76 @@ def cmd_expand_clusters(args: argparse.Namespace) -> None:
     system_prompt = (
         "You expand PULSE's running music artist similarity graph.\n"
         "For each target artist, return:\n"
-        "- related: 5 to 8 stylistically similar artists (prefer names from the available DB pool).\n"
-        "- aliases: common Korean/English spelling variants for search/dedup (empty array if none)."
+        "- related: 6 to 8 stylistically similar artists chosen STRICTLY from the provided Allowed Pool (exact spelling, never include the target artist itself).\n"
+        "- aliases: 0 to 2 common Korean/English search aliases (only if different from the artist name).\n"
+        "Return every target artist."
     )
-
-    all_clusters: Dict[str, Dict[str, List[str]]] = {}
-    pool_sample = ", ".join(pool_artists[:200])
-
-    for start in range(0, len(targets), args.batch_size):
-        batch = targets[start : start + args.batch_size]
-        target_lines = [
-            f"- {a} (genre={artist_genre[a].most_common(1)[0][0]}, tracks={counts[a]})"
-            for a in batch
-        ]
-        user_prompt = (
-            f"Available DB artist pool (prefer these exact names):\n{pool_sample}\n\n"
-            f"Target artists:\n" + "\n".join(target_lines)
-        )
-        result, stats = call_ollama_json(
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            schema=schema,
-            model=args.model,
-            base_url=args.base_url,
-            num_ctx=8192,
-        )
-        for item in result.get("clusters", []):
-            all_clusters[item["artist"]] = {
-                "related": item["related"][:8],
-                "aliases": item["aliases"][:4],
-            }
-        print(
-            f"  batch {start // args.batch_size + 1}: {len(batch)} artists in {stats['wall_s']:.2f}s "
-            f"(decode {stats['eval_tps']:.1f} tok/s)"
-        )
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(all_clusters, ensure_ascii=False, indent=2), encoding="utf-8")
+    all_clusters: Dict[str, Dict[str, Any]] = {}
+    if out_path.exists() and not args.fresh:
+        try:
+            all_clusters = json.loads(out_path.read_text(encoding="utf-8"))
+        except Exception:
+            all_clusters = {}
+
+    per_genre = max(1, args.per_genre)
+
+    for genre in VALID_GENRES:
+        genre_artists = sorted(
+            by_genre[genre],
+            key=lambda m: (m.get("bpm130_180Count", 0), m.get("trackCount", 0)),
+            reverse=True,
+        )
+        pool_names = [m["name"] for m in genre_artists]
+        targets = [
+            m for m in genre_artists
+            if m["name"] not in curated and m["name"] not in all_clusters
+        ][:per_genre]
+        if not targets:
+            continue
+
+        pool_str = ", ".join(pool_names)
+        for start in range(0, len(targets), args.batch_size):
+            batch = targets[start : start + args.batch_size]
+            target_lines = [
+                f"- {m['name']} (ko={m.get('nameKo', m['name'])}, en={m.get('nameEn', m['name'])})"
+                for m in batch
+            ]
+            user_prompt = (
+                f"Genre: {genre}\n"
+                f"Allowed Pool (use EXACT names only):\n{pool_str}\n\n"
+                f"Target artists:\n" + "\n".join(target_lines)
+            )
+            result, stats = call_ollama_json(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                schema=schema,
+                model=args.model,
+                base_url=args.base_url,
+                num_ctx=4096,
+            )
+            for item in result.get("clusters", []):
+                artist_key = item["artist"]
+                if artist_key not in valid_pool:
+                    continue
+                cleaned_related: List[str] = []
+                for rel in item.get("related", []):
+                    if rel in valid_pool and rel != artist_key and rel not in cleaned_related:
+                        cleaned_related.append(rel)
+                if len(cleaned_related) >= 3:
+                    all_clusters[artist_key] = {
+                        "genre": genre,
+                        "related": cleaned_related[:8],
+                        "aliases": [a.strip() for a in item.get("aliases", []) if a.strip() and a.strip() != artist_key][:3],
+                    }
+            out_path.write_text(json.dumps(all_clusters, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(
+                f"  [{genre}] batch {start // args.batch_size + 1}: {len(batch)} artists in {stats['wall_s']:.2f}s "
+                f"(prefill {stats['prompt_tps']:.1f} tok/s, decode {stats['eval_tps']:.1f} tok/s)"
+            )
+
     print(f"[expand-clusters] Saved {len(all_clusters)} artists -> {out_path}")
 
 
@@ -459,8 +517,10 @@ def main() -> None:
 
     p_cluster = sub.add_parser("expand-clusters", help="Generate related artists & KO/EN aliases for top uncurated artists")
     p_cluster.add_argument("--scan-limit", type=int, default=5000, help="Songs to scan for artist ranking")
-    p_cluster.add_argument("--top", type=int, default=20, help="Number of uncurated artists to expand")
-    p_cluster.add_argument("--batch-size", type=int, default=10, help="Artists per LLM request")
+    p_cluster.add_argument("--per-genre", type=int, default=15, help="Uncurated artists to expand per genre")
+    p_cluster.add_argument("--batch-size", type=int, default=15, help="Artists per LLM request")
+    p_cluster.add_argument("--from-seed", action="store_true", help="Use web/src/lib/seedArtistMetadata.ts directly")
+    p_cluster.add_argument("--fresh", action="store_true", help="Ignore existing output and regenerate")
     p_cluster.add_argument("--out", default=str(DATA_DIR / "llm_artist_clusters.json"), help="Output JSON path")
     p_cluster.set_defaults(func=cmd_expand_clusters)
 

@@ -56,10 +56,14 @@ test('getBpmZoneColor matches zone boundaries', () => {
 
 test('artist matching matches identically with array and precomputed sets (including aliases & reverse cluster)', () => {
   assert.equal(normalizeArtistKey('데이식스'), 'DAY6');
+  assert.equal(normalizeArtistKey('Red Velvet'), '레드벨벳');
 
   const sets = getExpandedArtistSets(['데이식스']);
   assert.ok(sets.selectedSet.has('DAY6'));
   assert.ok(sets.relatedSet.has('QWER')); // direct & bidirectional neighbor
+
+  const keytalkSets = getExpandedArtistSets(['KEYTALK']);
+  assert.ok(keytalkSets.relatedSet.has('UNISON SQUARE GARDEN'));
 
   const favSong = makeSong({ artist: 'DAY6', normalized_key: 'd1' });
   const relSong = makeSong({ artist: 'QWER', normalized_key: 'q1' });
