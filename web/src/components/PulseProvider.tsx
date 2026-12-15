@@ -575,6 +575,7 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
   );
 
   const handleLikePlaylist = useCallback(async (id: string) => {
+    trackEvent('like_playlist', { playlist_id: id });
     setCommunityPlaylists((prev) =>
       prev.map((p) => (p.id === id ? { ...p, likes: (p.likes || 0) + 1 } : p))
     );
@@ -774,6 +775,7 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
 
   const handleReshuffle = useCallback(() => {
     const newPlaylist = buildAndSetPlaylist(allSongs, targetBpm, selectedCategories, preferredArtists, 10);
+    trackEvent('reshuffle_playlist', { bpm: targetBpm, genres: selectedCategories.join(',') });
     showToast(
       lang === 'ko'
         ? `${targetBpm}±2 BPM ${newPlaylist.length}곡으로 다시 섞었어요!`
@@ -829,6 +831,7 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
   const handleConfirmTapBpm = useCallback(
     (measured: number) => {
       setTargetBpm(measured);
+      trackEvent('confirm_tap_bpm', { bpm: measured });
       showToast(
         lang === 'ko' ? `${measured} BPM으로 설정되었습니다` : `Cadence set to ${measured} BPM`,
         'success'
