@@ -6,7 +6,9 @@ interface RateLimitBucket {
 }
 
 // Sliding window in-memory rate-limit store per IP
+// shortcut: in-memory Map is per-instance; move to Redis/Upstash if multi-instance rate limits matter
 const ipBuckets = new Map<string, RateLimitBucket>();
+let lastSweepAt = 0;
 
 // Limits per 15-second window:
 // - API writes (POST/PATCH): max 12 requests per 15s
@@ -14,38 +16,67 @@ const ipBuckets = new Map<string, RateLimitBucket>();
 const WINDOW_MS = 15_000;
 const MAX_API_MUTATION_REQUESTS = 12;
 const MAX_GENERAL_REQUESTS = 60;
+const MAX_BUCKETS = 5_000;
+const STATIC_EXT_RE = /\.(?:png|jpe?g|webp|gif|svg|ico|css|js|woff2?|ttf|map|txt|xml)$/i;
 
 function getClientIp(req: NextRequest): string {
+  const vercelIp = req.headers.get('x-vercel-forwarded-for');
+  if (vercelIp) {
+    return vercelIp.split(',')[0].trim().slice(0, 64);
+  }
+  const realIp = req.headers.get('x-real-ip');
+  if (realIp) {
+    return realIp.trim().slice(0, 64);
+  }
   const forwarded = req.headers.get('x-forwarded-for');
   if (forwarded) {
-    return forwarded.split(',')[0].trim();
+    // Use rightmost hop added by trusted proxy rather than client-spoofable leftmost value
+    const parts = forwarded.split(',');
+    return parts[parts.length - 1].trim().slice(0, 64);
   }
-  return req.headers.get('x-real-ip') || '127.0.0.1';
+  return '127.0.0.1';
 }
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const isApi = pathname.startsWith('/api/');
+  const isReadMethod = req.method === 'GET' || req.method === 'HEAD';
 
-  // Never rate-limit the rate-limit page, static assets, Next.js internals, or router prefetches
+  // Never skip rate-limiting for /api/* routes via static or prefetch bypasses
   if (
     pathname.startsWith('/rate-limit') ||
     pathname.startsWith('/_next') ||
-    pathname.startsWith('/logos') ||
-    pathname.startsWith('/covers') ||
-    pathname.startsWith('/data') ||
-    pathname.includes('.') ||
-    req.headers.get('next-router-prefetch') === '1' ||
-    req.headers.get('purpose') === 'prefetch'
+    (!isApi &&
+      isReadMethod &&
+      (pathname.startsWith('/logos') ||
+        pathname.startsWith('/covers') ||
+        pathname.startsWith('/data') ||
+        STATIC_EXT_RE.test(pathname) ||
+        req.headers.get('next-router-prefetch') === '1' ||
+        req.headers.get('purpose') === 'prefetch'))
   ) {
     return NextResponse.next();
   }
 
   const now = Date.now();
   const ip = getClientIp(req);
-  const isApiMutation =
-    pathname.startsWith('/api/') && (req.method === 'POST' || req.method === 'PATCH');
+  const isApiMutation = isApi && req.method !== 'GET' && req.method !== 'HEAD';
   const bucketKey = `${ip}:${isApiMutation ? 'mut' : 'gen'}`;
   const limit = isApiMutation ? MAX_API_MUTATION_REQUESTS : MAX_GENERAL_REQUESTS;
+
+  // Periodic sweep (at most once per window) + hard cap eviction to prevent memory/CPU DoS
+  if (ipBuckets.size >= MAX_BUCKETS) {
+    if (now - lastSweepAt >= WINDOW_MS) {
+      lastSweepAt = now;
+      for (const [k, v] of ipBuckets.entries()) {
+        if (now > v.resetAt) ipBuckets.delete(k);
+      }
+    }
+    if (ipBuckets.size >= MAX_BUCKETS) {
+      const oldestKey = ipBuckets.keys().next().value;
+      if (oldestKey !== undefined) ipBuckets.delete(oldestKey);
+    }
+  }
 
   let bucket = ipBuckets.get(bucketKey);
   if (!bucket || now > bucket.resetAt) {
@@ -53,13 +84,6 @@ export function middleware(req: NextRequest) {
     ipBuckets.set(bucketKey, bucket);
   } else {
     bucket.count += 1;
-  }
-
-  // Periodic cleanup to avoid memory growth
-  if (ipBuckets.size > 2000) {
-    for (const [k, v] of ipBuckets.entries()) {
-      if (now > v.resetAt) ipBuckets.delete(k);
-    }
   }
 
   if (bucket.count > limit) {

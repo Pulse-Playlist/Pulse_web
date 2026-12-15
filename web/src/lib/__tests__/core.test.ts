@@ -12,7 +12,7 @@ import {
   getRecommendedSongs,
   getSongBpm,
 } from '../playlistGenerator';
-import { getShareableUrl } from '../platformExport';
+import { escapeCsv, getAppleMusicUrl, getMelonUrl, getShareableUrl } from '../platformExport';
 import { isFirebaseAnalyticsConfigured, trackEvent, trackPageView } from '../analytics';
 
 function makeSong(overrides: Partial<Song>): Song {
@@ -108,6 +108,21 @@ test('getShareableUrl targets /playlist route', () => {
     getShareableUrl(165, ['hiphop', 'rock']),
     'https://pulserun.app/playlist?bpm=165&cats=hiphop%2Crock'
   );
+});
+
+test('export sanitizers neutralize CSV formulas and non-numeric track IDs', () => {
+  assert.equal(escapeCsv('=cmd|"/C calc"!A0'), `"'=cmd|""/C calc""!A0"`);
+  assert.equal(escapeCsv('+1234'), `'+1234`);
+  assert.equal(escapeCsv('Normal Track'), 'Normal Track');
+
+  const poisoned = makeSong({
+    artist: 'DAY6',
+    title: 'Test',
+    melon_song_id: '12345&evil=1' as unknown as number,
+    itunes_track_id: 987654,
+  });
+  assert.ok(getMelonUrl(poisoned).includes('/search/total/index.htm?q='));
+  assert.equal(getAppleMusicUrl(poisoned), 'https://music.apple.com/kr/song/987654');
 });
 
 test('Firebase Analytics config guard and SSR no-op safety', () => {

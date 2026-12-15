@@ -190,7 +190,7 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
       });
 
       if (res.status === 429) {
-        const retry = res.headers.get('Retry-After') || '15';
+        const retry = Math.min(120, Math.max(5, parseInt(res.headers.get('Retry-After') || '15', 10) || 15));
         window.location.href = `/rate-limit?retry=${retry}`;
         return;
       }

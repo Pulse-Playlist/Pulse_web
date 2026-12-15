@@ -8,7 +8,9 @@ import { fetchAllSongsFromSupabase } from '@/lib/supabaseSongs';
 export const dynamic = 'force-dynamic';
 
 let cachedServerSongs: Song[] | null = null;
+let cachedGzippedAll: Buffer | null = null;
 let cachedAt = 0;
+let loadingSongsPromise: Promise<Song[]> | null = null;
 
 function loadLocalSongs(): Song[] {
   const candidatePaths = [
@@ -39,30 +41,42 @@ async function loadSongs(): Promise<Song[]> {
     return cachedServerSongs;
   }
 
-  const localSongs = loadLocalSongs();
-  const localByKey = new Map<string, Song>();
-  for (const s of localSongs) {
-    if (s.normalized_key) {
-      localByKey.set(s.normalized_key, s);
-    }
+  if (loadingSongsPromise) {
+    return loadingSongsPromise;
   }
 
-  try {
-    const supabaseSongs = await fetchAllSongsFromSupabase(undefined, localByKey);
-    if (supabaseSongs.length >= 100) {
-      cachedServerSongs = supabaseSongs;
+  loadingSongsPromise = (async () => {
+    const localSongs = loadLocalSongs();
+    const localByKey = new Map<string, Song>();
+    for (const s of localSongs) {
+      if (s.normalized_key) {
+        localByKey.set(s.normalized_key, s);
+      }
+    }
+
+    try {
+      const supabaseSongs = await fetchAllSongsFromSupabase(undefined, localByKey);
+      if (supabaseSongs.length >= 100) {
+        cachedServerSongs = supabaseSongs;
+        cachedGzippedAll = null;
+        cachedAt = Date.now();
+        return supabaseSongs;
+      }
+    } catch (err) {
+      console.warn('Supabase fetch fallback to local songs.json:', err);
+    }
+
+    if (localSongs.length > 0) {
+      cachedServerSongs = localSongs;
+      cachedGzippedAll = null;
       cachedAt = Date.now();
-      return supabaseSongs;
     }
-  } catch (err) {
-    console.warn('Supabase fetch fallback to local songs.json:', err);
-  }
+    return localSongs;
+  })().finally(() => {
+    loadingSongsPromise = null;
+  });
 
-  if (localSongs.length > 0) {
-    cachedServerSongs = localSongs;
-    cachedAt = Date.now();
-  }
-  return localSongs;
+  return loadingSongsPromise;
 }
 
 export async function GET(request: NextRequest) {
@@ -71,11 +85,29 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category') || searchParams.get('genre');
     const cadence = searchParams.get('cadence') ? Number(searchParams.get('cadence')) : null;
     const tolerance = searchParams.get('tolerance') ? Number(searchParams.get('tolerance')) : null;
-    const search = searchParams.get('search')?.toLowerCase().trim() || '';
-    const offset = searchParams.get('offset') ? Number(searchParams.get('offset')) : 0;
-    const limit = searchParams.get('limit') ? Number(searchParams.get('limit')) : null;
+    const search = (searchParams.get('search') || '').toLowerCase().trim().slice(0, 100);
+    const rawOffset = searchParams.get('offset') ? Number(searchParams.get('offset')) : 0;
+    const rawLimit = searchParams.get('limit') ? Number(searchParams.get('limit')) : null;
+    const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? Math.floor(rawOffset) : 0;
+    const limit =
+      rawLimit !== null && Number.isFinite(rawLimit) && rawLimit > 0
+        ? Math.min(25_000, Math.floor(rawLimit))
+        : null;
 
     const allSongs = await loadSongs();
+
+    const isUnfiltered = !category && cadence === null && !search && offset === 0 && limit === null;
+    const acceptEncoding = request.headers.get('accept-encoding') || '';
+    if (isUnfiltered && acceptEncoding.includes('gzip') && cachedGzippedAll) {
+      return new NextResponse(new Uint8Array(cachedGzippedAll), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Encoding': 'gzip',
+          'Cache-Control': 'public, max-age=300, stale-while-revalidate=600',
+        },
+      });
+    }
 
     // Compute global category counts
     const category_counts: Record<string, number> = {
@@ -155,17 +187,17 @@ export async function GET(request: NextRequest) {
     };
 
     const jsonString = JSON.stringify(response);
-    const acceptEncoding = request.headers.get('accept-encoding') || '';
 
     // Compress large payloads with gzip so Vercel Serverless Functions stay under the 4.5MB limit
     if (acceptEncoding.includes('gzip') && jsonString.length > 500_000) {
       const compressed = zlib.gzipSync(Buffer.from(jsonString, 'utf-8'));
-      return new NextResponse(compressed, {
+      if (isUnfiltered) cachedGzippedAll = compressed;
+      return new NextResponse(new Uint8Array(compressed), {
         status: 200,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Content-Encoding': 'gzip',
-          'Cache-Control': 'no-store',
+          'Cache-Control': 'public, max-age=300, stale-while-revalidate=600',
         },
       });
     }
