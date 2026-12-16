@@ -76,6 +76,15 @@ export function getBpmZoneColor(bpm: number): string {
 }
 
 /**
+ * Accessible text/icon variant of the BPM zone color (darkens neon lime on light backgrounds for WCAG AA).
+ */
+export function getReadableZoneColor(bpm: number, isDark: boolean): string {
+  if (bpm <= 130) return isDark ? '#C4FF00' : '#4D7C0F';
+  if (bpm <= 160) return isDark ? '#3B82F6' : '#2563EB';
+  return isDark ? '#FF4B4B' : '#DC2626';
+}
+
+/**
  * Mandatory BPM Range Cover Image Rule:
  * 0 ~ 130 BPM (bpm <= 130): /logos/logo-green.png
  * 131 ~ 160 BPM (130 < bpm <= 160): /logos/logo-blue.png
