@@ -11,8 +11,25 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-inter)', 'var(--font-noto-kr)', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['var(--font-outfit)', 'var(--font-inter)', 'var(--font-noto-kr)', 'system-ui', 'sans-serif'],
+        sans: [
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"SF Pro Text"',
+          'var(--font-inter)',
+          'var(--font-noto-kr)',
+          'system-ui',
+          'sans-serif',
+        ],
+        display: [
+          'var(--font-outfit)',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"SF Pro Display"',
+          'var(--font-inter)',
+          'var(--font-noto-kr)',
+          'system-ui',
+          'sans-serif',
+        ],
       },
       colors: {
         background: 'hsl(var(--background))',

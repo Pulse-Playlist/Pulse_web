@@ -32,22 +32,24 @@ export const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-6 inset-x-0 z-50 flex justify-center pointer-events-none px-4"
+      className="fixed top-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4"
     >
       <div
         key={toast.id}
-        className={`w-full max-w-[380px] flex items-center gap-3 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md border animate-in fade-in slide-in-from-top-4 duration-200 ${
-          isWarning
-            ? 'bg-zinc-900/95 text-white border-amber-400/50 shadow-amber-500/10'
-            : isSuccess
-            ? 'bg-zinc-900/95 text-white border-[#C4FF00]/50 shadow-[#C4FF00]/10'
-            : 'bg-zinc-900/95 text-white border-zinc-700/60'
-        }`}
+        className="liquid-glass max-w-[380px] flex items-center gap-2.5 px-4 py-2.5 rounded-full text-foreground animate-in fade-in slide-in-from-top-3 duration-200"
       >
-        {isWarning && <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 animate-shake" />}
-        {isSuccess && <CheckCircle2 className="w-5 h-5 text-[#C4FF00] shrink-0" />}
-        {!isWarning && !isSuccess && <Info className="w-5 h-5 text-zinc-300 shrink-0" />}
-        <span className="text-[13px] font-semibold tracking-tight leading-snug">{toast.text}</span>
+        {isWarning && (
+          <AlertCircle className="w-[18px] h-[18px] text-amber-500 dark:text-amber-400 shrink-0 animate-shake" />
+        )}
+        {isSuccess && (
+          <CheckCircle2 className="w-[18px] h-[18px] text-[#4D7C0F] dark:text-[#C4FF00] shrink-0" />
+        )}
+        {!isWarning && !isSuccess && (
+          <Info className="w-[18px] h-[18px] text-blue-500 dark:text-blue-400 shrink-0" />
+        )}
+        <span className="text-[13px] font-semibold tracking-[-0.01em] leading-snug">
+          {toast.text}
+        </span>
       </div>
     </div>
   );

@@ -1,15 +1,28 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
-import { ChevronLeft, Check, ArrowRight, Layers, Sparkles } from 'lucide-react';
+import {
+  ChevronLeft,
+  Check,
+  ArrowRight,
+  Layers,
+  Sparkles,
+  Flame,
+  Zap,
+  Music2,
+  Guitar,
+  Radio,
+  Disc3,
+  LucideIcon,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { GenreTag, AppLanguage } from '@/types/song';
-import { getBpmZoneColor } from '@/lib/playlistGenerator';
+import { getBpmZoneColor, getReadableZoneColor } from '@/lib/playlistGenerator';
 import { playPopSound, playSuccessFanfare, playDialTick } from '@/lib/soundEffects';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 interface CategoryScreenProps {
   selectedCategories: GenreTag[];
@@ -26,51 +39,67 @@ interface CategoryItem {
   id: GenreTag;
   name: Record<AppLanguage, string>;
   sub: string;
-  accentColor: string;
+  icon: LucideIcon;
+  color: string;
+  lightText: string;
 }
 
 const CATEGORIES: CategoryItem[] = [
   {
     id: 'hiphop',
-    name: { ko: '힙합', en: 'HIP-HOP' },
+    name: { ko: '힙합', en: 'Hip-Hop' },
     sub: 'HIP-HOP',
-    accentColor: '#C4FF00',
+    icon: Flame,
+    color: '#84CC16',
+    lightText: '#4D7C0F',
   },
   {
     id: 'rock',
-    name: { ko: '락', en: 'ROCK' },
+    name: { ko: '락', en: 'Rock' },
     sub: 'ROCK',
-    accentColor: '#FF4B4B',
+    icon: Zap,
+    color: '#FF4B4B',
+    lightText: '#DC2626',
   },
   {
     id: 'kpop',
-    name: { ko: '케이팝', en: 'K-POP' },
+    name: { ko: '케이팝', en: 'K-Pop' },
     sub: 'K-POP',
-    accentColor: '#3B82F6',
+    icon: Sparkles,
+    color: '#3B82F6',
+    lightText: '#2563EB',
   },
   {
     id: 'band',
-    name: { ko: '밴드', en: 'BAND' },
+    name: { ko: '밴드', en: 'Band' },
     sub: 'BAND',
-    accentColor: '#A855F7',
+    icon: Guitar,
+    color: '#A855F7',
+    lightText: '#7E22CE',
   },
   {
     id: 'edm',
     name: { ko: '이디엠', en: 'EDM' },
     sub: 'EDM',
-    accentColor: '#00E5FF',
+    icon: Radio,
+    color: '#06B6D4',
+    lightText: '#0E7490',
   },
   {
     id: 'pop',
-    name: { ko: '팝', en: 'POP' },
+    name: { ko: '팝', en: 'Pop' },
     sub: 'POP',
-    accentColor: '#F59E0B',
+    icon: Music2,
+    color: '#F59E0B',
+    lightText: '#B45309',
   },
   {
     id: 'jpop',
-    name: { ko: '제이팝', en: 'J-POP' },
+    name: { ko: '제이팝', en: 'J-Pop' },
     sub: 'J-POP',
-    accentColor: '#EC4899',
+    icon: Disc3,
+    color: '#EC4899',
+    lightText: '#BE185D',
   },
 ];
 
@@ -86,9 +115,9 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
 }) => {
   const [shakingId, setShakingId] = useState<GenreTag | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  const brandLogo = isDark ? '/logos/logo-dark.png' : '/logos/logo-green.png';
 
   const zoneColor = getBpmZoneColor(targetBpm);
+  const readableZoneColor = getReadableZoneColor(targetBpm, isDark);
   const isLime = targetBpm <= 130;
 
   const handleCardClick = (catId: GenreTag) => {
@@ -104,7 +133,6 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
       return;
     }
 
-    // Play bubble pop sound
     playPopSound(!isSelected);
     onToggleCategory(catId);
   };
@@ -129,7 +157,7 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
         particleCount: 75,
         spread: 65,
         origin: { y: 0.8 },
-        colors: ['#C4FF00', '#0044FF', '#FF4B4B', '#FFFFFF'],
+        colors: ['#C4FF00', '#3B82F6', '#FF4B4B', '#FFFFFF'],
         ticks: 200,
         gravity: 1.1,
         scalar: 1.05,
@@ -145,10 +173,9 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-5 px-5 pt-3 pb-4 select-none relative overflow-x-clip">
-      {/* Top Header */}
-      <header className="z-10 pt-1">
-        {/* Row 1: Back Button, Brand Pill, Spacer */}
+    <div className="flex flex-col gap-5 px-5 pt-3 pb-6 select-none relative overflow-x-clip">
+      {/* Clean Apple HIG Navigation Bar */}
+      <header className="space-y-4">
         <div className="flex items-center justify-between">
           <Button
             type="button"
@@ -157,31 +184,8 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
             onClick={onBack}
             aria-label={lang === 'ko' ? '이전' : 'Back'}
           >
-            <ChevronLeft className="w-5 h-5" />
+            <ChevronLeft className="w-5 h-5 -ml-0.5" />
           </Button>
-
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/75 dark:bg-zinc-900/75 backdrop-blur-md border border-border shadow-sm">
-            <div className="relative w-5 h-5 rounded-full overflow-hidden border border-border">
-              <Image src={brandLogo} alt="PULSE" fill sizes="20px" className="object-cover" />
-            </div>
-            <span className="font-black tracking-widest text-xs uppercase font-display text-foreground">
-              PULSE
-            </span>
-          </div>
-
-          <div className="w-10 h-10" />
-        </div>
-
-        {/* Row 2: Apple Music Large Title `Genres` + Count Pill Badge */}
-        <div className="flex items-center justify-between mt-4 gap-3">
-          <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block mb-0.5">
-              {lang === 'ko' ? 'STEP 2 · 장르 탐색' : 'STEP 2 · BROWSE GENRES'}
-            </span>
-            <h1 className="text-[32px] font-black tracking-tight text-foreground leading-none font-display">
-              {lang === 'ko' ? '장르 선택' : 'Genres'}
-            </h1>
-          </div>
 
           <Badge
             size="md"
@@ -190,30 +194,39 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
                 ? {
                     backgroundColor: zoneColor,
                     color: isLime ? '#000000' : '#FFFFFF',
-                    borderColor: 'transparent',
                   }
                 : undefined
             }
-            className="px-3.5 py-1.5 font-black shadow-sm tracking-wide transition-all duration-300"
+            className="px-3.5 py-1.5 font-semibold shadow-sm transition-all duration-300"
           >
             {lang === 'ko' ? `${count} / 3 선택됨` : `${count} / 3 selected`}
           </Badge>
         </div>
 
-        <p className="text-xs font-semibold text-muted-foreground mt-2">
-          {lang === 'ko'
-            ? '달릴 때 에너지를 북돋아 줄 좋아하는 장르를 최대 3개 선택하세요.'
-            : 'Select up to 3 favorite genres that match your stride rhythm.'}
-        </p>
+        <div>
+          <p className="text-[12px] font-semibold text-muted-foreground mb-1">
+            {lang === 'ko' ? `2단계 · ${targetBpm} BPM 장르 선택` : `Step 2 · Genres for ${targetBpm} BPM`}
+          </p>
+          <h1 className="text-[34px] font-bold tracking-[-0.025em] text-foreground leading-none font-display">
+            {lang === 'ko' ? '장르 선택' : 'Genres'}
+          </h1>
+          <p className="text-[13px] font-normal text-muted-foreground mt-2">
+            {lang === 'ko'
+              ? '달릴 때 에너지를 채워줄 장르를 최대 3개 골라보세요.'
+              : 'Choose up to 3 genres that match your running vibe.'}
+          </p>
+        </div>
       </header>
 
-      {/* Main Apple Music Browse Category Tiles */}
-      <main className="flex flex-col z-10">
-        <div className="grid grid-cols-2 gap-3 mb-3">
+      {/* Apple Music Browse Genre Grid */}
+      <main className="flex flex-col gap-3.5">
+        <div className="grid grid-cols-2 gap-3">
           {CATEGORIES.map((cat, idx) => {
             const isSelected = selectedCategories.includes(cat.id);
             const isShaking = shakingId === cat.id;
             const isLastOdd = idx === CATEGORIES.length - 1 && CATEGORIES.length % 2 === 1;
+            const Icon = cat.icon;
+            const tint = isDark ? cat.color : cat.lightText;
 
             return (
               <motion.button
@@ -227,73 +240,98 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
                 }
                 transition={{ duration: 0.3 }}
                 onClick={() => handleCardClick(cat.id)}
-                className={`relative h-20 p-4 rounded-[20px] flex items-center justify-between text-left cursor-pointer select-none transition-all duration-150 shadow-sm border active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                style={
+                  isSelected
+                    ? {
+                        borderColor: tint,
+                        background: isDark
+                          ? `linear-gradient(135deg, ${cat.color}22 0%, hsl(var(--card)) 75%)`
+                          : `linear-gradient(135deg, ${cat.color}18 0%, #FFFFFF 80%)`,
+                      }
+                    : undefined
+                }
+                className={`relative h-[86px] p-4 rounded-[20px] flex items-center justify-between text-left cursor-pointer select-none transition-all duration-150 bg-card border shadow-[0_1px_2px_rgba(0,0,0,0.03),0_8px_20px_rgba(0,0,0,0.035)] dark:shadow-none active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                   isLastOdd ? 'col-span-2' : ''
                 } ${
                   isSelected
-                    ? 'border-[#4D7C0F] dark:border-[#C4FF00] ring-1 ring-[#4D7C0F]/30 dark:ring-[#C4FF00]/40 bg-card'
-                    : 'border-border bg-card/85 hover:border-foreground/20'
+                    ? 'border-[1.5px]'
+                    : 'border-black/[0.04] dark:border-white/[0.08] hover:border-foreground/15'
                 }`}
               >
-                {/* Left: Accent bar or Dot + Text info */}
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
-                    style={{ backgroundColor: cat.accentColor }}
-                  />
+                    className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 transition-transform"
+                    style={{
+                      backgroundColor: `${cat.color}${isDark ? '24' : '1C'}`,
+                      color: tint,
+                    }}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
                   <div className="min-w-0">
-                    <span className="block text-[17px] font-black tracking-tight text-foreground leading-tight font-display truncate">
+                    <span className="block text-[16px] font-bold tracking-[-0.015em] text-foreground leading-tight font-display truncate">
                       {cat.name[lang]}
                     </span>
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mt-0.5">
+                    <span className="text-[10.5px] font-medium text-muted-foreground tracking-[0.04em] uppercase block mt-0.5">
                       {cat.sub}
                     </span>
                   </div>
                 </div>
 
-                {/* Right: Clean Checkmark Circle */}
                 <div
-                  className={`w-5 h-5 rounded-full flex items-center justify-center transition-all duration-150 shrink-0 ${
+                  className={`w-[22px] h-[22px] rounded-full flex items-center justify-center transition-all duration-150 shrink-0 ${
                     isSelected
-                      ? 'bg-[#C4FF00] text-black shadow-sm'
-                      : 'border-2 border-zinc-300 dark:border-zinc-700 bg-transparent'
+                      ? 'text-white shadow-sm'
+                      : 'border-[1.5px] border-muted-foreground/30 bg-transparent'
                   }`}
+                  style={
+                    isSelected
+                      ? {
+                          backgroundColor: cat.color,
+                          color: cat.id === 'hiphop' ? '#000000' : '#FFFFFF',
+                        }
+                      : undefined
+                  }
                 >
-                  {isSelected && <Check className="w-3 h-3 stroke-[3.5]" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                 </div>
               </motion.button>
             );
           })}
         </div>
 
-        {/* Dynamic Track Distribution Badge */}
+        {/* Dynamic Track Distribution Summary */}
         <AnimatePresence>
           {count > 0 && (
             <motion.div
-              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -4, scale: 0.98 }}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.2 }}
-              className="p-3.5 rounded-[20px] bg-card border border-border flex items-center justify-between gap-2 shadow-sm"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <Layers className="w-4 h-4 text-[#4D7C0F] dark:text-[#C4FF00] shrink-0" />
-                <span className="text-xs font-bold text-foreground/85 truncate">
-                  {lang === 'ko' ? '장르별 수록 비율' : 'Tracks per Genre'}
+              <Card className="px-4 py-3 rounded-[18px] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Layers
+                    className="w-4 h-4 shrink-0"
+                    style={{ color: readableZoneColor }}
+                  />
+                  <span className="text-[13px] font-medium text-muted-foreground truncate">
+                    {lang === 'ko' ? '장르별 수록 비율' : 'Tracks per genre'}
+                  </span>
+                </div>
+                <span className="text-[13px] font-semibold tabular-nums text-foreground shrink-0">
+                  {lang === 'ko'
+                    ? `약 ${songsPerGenre}곡씩 · 총 30곡`
+                    : `~${songsPerGenre} each · 30 total`}
                 </span>
-              </div>
-              <Badge size="md" className="font-black shrink-0">
-                {lang === 'ko'
-                  ? `장르당 약 ${songsPerGenre}곡씩 총 30곡`
-                  : `~${songsPerGenre} tracks each (30 total)`}
-              </Badge>
+              </Card>
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
       {/* Bottom CTA Capsule Button */}
-      <footer className="mt-2 z-10">
+      <footer className="pt-1">
         <Button
           type="button"
           size="lg"
@@ -308,18 +346,18 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
                 }
               : undefined
           }
-          className="w-full font-black text-base"
+          className="w-full font-bold shadow-[0_6px_20px_rgba(0,0,0,0.12)]"
         >
           {isGenerating ? (
             <div className="flex items-center gap-2">
               <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
-              <span>{lang === 'ko' ? '30곡 맞춤 믹스 생성 중...' : 'Generating 30 Tracks...'}</span>
+              <span>{lang === 'ko' ? '30곡 맞춤 믹스 생성 중...' : 'Creating 30-Track Mix...'}</span>
             </div>
           ) : (
             <>
-              <Sparkles className="w-5 h-5" />
+              <Sparkles className="w-[18px] h-[18px]" />
               <span>{lang === 'ko' ? '30곡 플레이리스트 만들기' : 'Create 30-Track Playlist'}</span>
-              <ArrowRight className="w-5 h-5 stroke-[2.5]" />
+              <ArrowRight className="w-[18px] h-[18px] stroke-[2.25]" />
             </>
           )}
         </Button>
