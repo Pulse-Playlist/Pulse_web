@@ -12,10 +12,10 @@ export function getSupabaseConfig(): { url: string; key: string } {
     DEFAULT_SUPABASE_URL
   ).replace(/\/$/, '');
 
+  // Web app only performs public SELECT queries; never elevate to SUPABASE_SECRET_KEY here
   const key =
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
     DEFAULT_SUPABASE_PUBLISHABLE_KEY;
 
   return { url, key };

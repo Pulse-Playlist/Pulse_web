@@ -21,7 +21,7 @@ import {
   Check,
   Share2,
 } from 'lucide-react';
-import { Song, GenreTag, AppLanguage, SavedPlaylist, getSongTitle, getSongArtist, getSongKey } from '@/types/song';
+import { Song, GenreTag, AppLanguage, SavedPlaylist, getSongTitle, getSongArtist, getSongKey, getSizedCoverUrl } from '@/types/song';
 import { getPlaylistCoverUrl, getSongBpm, getBpmZoneLabel, getBpmZoneColor } from '@/lib/playlistGenerator';
 import { getExpandedArtistSets, getSongArtistMatchTier } from '@/lib/artistClusters';
 import {
@@ -190,7 +190,7 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
       });
 
       if (res.status === 429) {
-        const retry = res.headers.get('Retry-After') || '15';
+        const retry = Math.min(120, Math.max(5, parseInt(res.headers.get('Retry-After') || '15', 10) || 15));
         window.location.href = `/rate-limit?retry=${retry}`;
         return;
       }
@@ -270,6 +270,7 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
               src={isDark ? '/logos/logo-dark.png' : '/logos/logo-green.png'}
               alt="PULSE"
               fill
+              sizes="16px"
               className="object-cover"
             />
           </div>
@@ -303,6 +304,7 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
               src={coverUrl}
               alt={`PULSE ${targetBpm} BPM Cover`}
               fill
+              sizes="160px"
               priority
               className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
@@ -590,7 +592,7 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
                           >
                             {song.cover_url ? (
                               <Image
-                                src={song.cover_url}
+                                src={getSizedCoverUrl(song.cover_url, 100)}
                                 alt={displayTitle}
                                 fill
                                 className="object-cover group-hover:scale-105 transition-transform"
@@ -894,7 +896,7 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({
                         >
                           {song.cover_url ? (
                             <Image
-                              src={song.cover_url}
+                              src={getSizedCoverUrl(song.cover_url, 100)}
                               alt={recTitle}
                               fill
                               className="object-cover"

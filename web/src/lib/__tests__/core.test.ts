@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { type Song, getSongKey } from '../../types/song';
+import { type Song, getSizedCoverUrl, getSongKey } from '../../types/song';
 import {
   getExpandedArtistSets,
   getSongArtistMatchTier,
@@ -12,7 +12,7 @@ import {
   getRecommendedSongs,
   getSongBpm,
 } from '../playlistGenerator';
-import { getShareableUrl } from '../platformExport';
+import { escapeCsv, getAppleMusicUrl, getMelonUrl, getShareableUrl } from '../platformExport';
 import { isFirebaseAnalyticsConfigured, trackEvent, trackPageView } from '../analytics';
 
 function makeSong(overrides: Partial<Song>): Song {
@@ -44,6 +44,18 @@ test('getSongKey falls back safely when normalized_key is empty', () => {
   const s2 = makeSong({ title: 'A', artist: 'C', normalized_key: '' });
   assert.notEqual(getSongKey(s1), getSongKey(s2));
   assert.equal(getSongKey(makeSong({ normalized_key: 'k1' })), 'k1');
+});
+
+test('getSizedCoverUrl resizes Apple mzstatic URLs and preserves others', () => {
+  assert.equal(
+    getSizedCoverUrl('https://is1-ssl.mzstatic.com/image/thumb/a/b/600x600bb.jpg', 100),
+    'https://is1-ssl.mzstatic.com/image/thumb/a/b/100x100bb.jpg'
+  );
+  assert.equal(
+    getSizedCoverUrl('https://cdnimg.melon.co.kr/cm2/album/images/120.jpg', 100),
+    'https://cdnimg.melon.co.kr/cm2/album/images/120.jpg'
+  );
+  assert.equal(getSizedCoverUrl('/logos/logo-green.png', 200), '/logos/logo-green.png');
 });
 
 test('getBpmZoneColor matches zone boundaries', () => {
@@ -108,6 +120,21 @@ test('getShareableUrl targets /playlist route', () => {
     getShareableUrl(165, ['hiphop', 'rock']),
     'https://pulserun.app/playlist?bpm=165&cats=hiphop%2Crock'
   );
+});
+
+test('export sanitizers neutralize CSV formulas and non-numeric track IDs', () => {
+  assert.equal(escapeCsv('=cmd|"/C calc"!A0'), `"'=cmd|""/C calc""!A0"`);
+  assert.equal(escapeCsv('+1234'), `'+1234`);
+  assert.equal(escapeCsv('Normal Track'), 'Normal Track');
+
+  const poisoned = makeSong({
+    artist: 'DAY6',
+    title: 'Test',
+    melon_song_id: '12345&evil=1' as unknown as number,
+    itunes_track_id: 987654,
+  });
+  assert.ok(getMelonUrl(poisoned).includes('/search/total/index.htm?q='));
+  assert.equal(getAppleMusicUrl(poisoned), 'https://music.apple.com/kr/song/987654');
 });
 
 test('Firebase Analytics config guard and SSR no-op safety', () => {

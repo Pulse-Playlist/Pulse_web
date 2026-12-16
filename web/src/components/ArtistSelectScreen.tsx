@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { GenreTag, AppLanguage, Song } from '@/types/song';
+import { GenreTag, AppLanguage, Song, getSizedCoverUrl } from '@/types/song';
 import {
   ArtistNode,
   INITIAL_SEED_ARTISTS,
@@ -66,6 +66,9 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
   const [gridArtistNames, setGridArtistNames] = useState<string[]>([]);
   // Track which artists were dynamically inserted into the grid by clicking a parent artist
   const [spawnedByMap, setSpawnedByMap] = useState<Record<string, string>>({});
+  // Progressively mount grid items on scroll so we don't fetch/decode all 108 avatars on mount
+  const [visibleCount, setVisibleCount] = useState(24);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const lastTabKeyRef = useRef<string>('');
 
   const brandLogo = isDark ? '/logos/logo-dark.png' : '/logos/logo-green.png';
@@ -207,6 +210,30 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
     return list;
   }, [catalog, searchQuery, gridArtistNames]);
 
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [activeTab, searchQuery]);
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || visibleCount >= displayedArtistNodes.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(displayedArtistNodes.length, prev + 24));
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visibleCount, displayedArtistNodes.length]);
+
+  const visibleArtistNodes = useMemo(
+    () => displayedArtistNodes.slice(0, visibleCount),
+    [displayedArtistNodes, visibleCount]
+  );
+
   // Apple Music Replay: "Your Top Artists >" 6-Card Carousel list
   // Prioritize user's preferredArtists first, then fill from displayedArtistNodes
   const topCarouselArtists = useMemo(() => {
@@ -288,7 +315,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
             ) : (
               <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 shadow-sm">
                 <div className="relative w-5 h-5 rounded-full overflow-hidden border border-zinc-200 dark:border-zinc-800">
-                  <Image src={brandLogo} alt="PULSE" fill className="object-cover" />
+                  <Image src={brandLogo} alt="PULSE" fill sizes="20px" className="object-cover" />
                 </div>
                 <span className="font-black tracking-widest text-xs uppercase font-display text-zinc-900 dark:text-white">
                   PULSE
@@ -389,7 +416,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
                   {/* Full-bleed Artist Cover */}
                   {node.coverUrl ? (
                     <Image
-                      src={node.coverUrl}
+                      src={getSizedCoverUrl(node.coverUrl, 300)}
                       alt={displayName}
                       fill
                       unoptimized
@@ -498,7 +525,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
         {/* 3-Column Circular Artist Grid (w-20 h-20 avatars for comfortable mobile spacing) */}
         <motion.div layout className="grid grid-cols-3 gap-x-3 gap-y-5 pt-1">
           <AnimatePresence mode="popLayout">
-            {displayedArtistNodes.map((node) => {
+            {visibleArtistNodes.map((node) => {
               const isSelected = selectedSet.has(node.name);
               const spawnedParent = spawnedByMap[node.name];
               const displayName = lang === 'ko' ? node.nameKo : node.nameEn;
@@ -537,7 +564,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
                     >
                       {node.coverUrl ? (
                         <Image
-                          src={node.coverUrl}
+                          src={getSizedCoverUrl(node.coverUrl, 200)}
                           alt={displayName}
                           fill
                           unoptimized
@@ -585,6 +612,9 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
             })}
           </AnimatePresence>
         </motion.div>
+        {visibleCount < displayedArtistNodes.length && (
+          <div ref={loadMoreRef} className="h-4 w-full" aria-hidden="true" />
+        )}
       </main>
     </div>
   );

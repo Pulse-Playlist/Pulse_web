@@ -7,7 +7,8 @@ import { ShieldAlert, Timer, RotateCw, Home } from 'lucide-react';
 function RateLimitContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const initialWait = Math.min(120, Math.max(5, Number(searchParams.get('retry') || 15)));
+  const rawRetry = Number(searchParams.get('retry'));
+  const initialWait = Number.isFinite(rawRetry) ? Math.min(120, Math.max(5, Math.ceil(rawRetry))) : 15;
   const [secondsLeft, setSecondsLeft] = useState<number>(initialWait);
 
   useEffect(() => {

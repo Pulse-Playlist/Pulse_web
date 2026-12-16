@@ -360,11 +360,12 @@ export async function createAppleMusicPlaylist(
 
     onProgress?.(`✅ 내 애플뮤직에 플레이리스트가 생성되었어요!`, 'done');
 
-    const appUrl = playlistId
-      ? `music://music.apple.com/library/playlist/${playlistId}`
+    const encodedId = playlistId ? encodeURIComponent(playlistId) : '';
+    const appUrl = encodedId
+      ? `music://music.apple.com/library/playlist/${encodedId}`
       : 'music://';
-    const webUrl = playlistId
-      ? `https://music.apple.com/library/playlist/${playlistId}`
+    const webUrl = encodedId
+      ? `https://music.apple.com/library/playlist/${encodedId}`
       : 'https://music.apple.com/library/playlists';
 
     return {

@@ -8,8 +8,8 @@ export type PlatformKey = 'youtube_music' | 'spotify' | 'apple_music' | 'melon' 
  */
 
 export function getAppleMusicUrl(song: Song): string {
-  if (song.itunes_track_id) {
-    return `https://music.apple.com/kr/song/${song.itunes_track_id}`;
+  if (song.itunes_track_id && /^\d+$/.test(String(song.itunes_track_id))) {
+    return `https://music.apple.com/kr/song/${encodeURIComponent(String(song.itunes_track_id))}`;
   }
   return `https://music.apple.com/kr/search?term=${encodeURIComponent(song.artist + ' ' + song.title)}`;
 }
@@ -23,15 +23,15 @@ export function getSpotifyUrl(song: Song): string {
 }
 
 export function getMelonUrl(song: Song): string {
-  if (song.melon_song_id) {
-    return `https://www.melon.com/song/detail.htm?songId=${song.melon_song_id}`;
+  if (song.melon_song_id && /^\d+$/.test(String(song.melon_song_id))) {
+    return `https://www.melon.com/song/detail.htm?songId=${encodeURIComponent(String(song.melon_song_id))}`;
   }
   return `https://www.melon.com/search/total/index.htm?q=${encodeURIComponent(song.artist + ' ' + song.title)}`;
 }
 
 export function getBugsUrl(song: Song): string {
-  if (song.bugs_track_id) {
-    return `https://music.bugs.co.kr/track/${song.bugs_track_id}`;
+  if (song.bugs_track_id && /^\d+$/.test(String(song.bugs_track_id))) {
+    return `https://music.bugs.co.kr/track/${encodeURIComponent(String(song.bugs_track_id))}`;
   }
   return `https://music.bugs.co.kr/search/integrated?q=${encodeURIComponent(song.artist + ' ' + song.title)}`;
 }
@@ -116,8 +116,12 @@ export function formatTracklistForImport(playlist: Song[], lang: AppLanguage = '
 /**
  * Escapes a CSV column value.
  */
-function escapeCsv(val: string | number | null | undefined): string {
-  const s = String(val ?? '');
+export function escapeCsv(val: string | number | null | undefined): string {
+  let s = String(val ?? '');
+  // Neutralize Excel/Sheets CSV formula injection
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
     return `"${s.replace(/"/g, '""')}"`;
   }
@@ -162,13 +166,16 @@ export function downloadPlaylistM3u(
   customPlaylistName?: string,
   lang: AppLanguage = 'ko'
 ): void {
-  const plName = customPlaylistName || `PULSE ${targetBpm} BPM Running Playlist`;
+  const plName = (customPlaylistName || `PULSE ${targetBpm} BPM Running Playlist`).replace(/[\r\n]+/g, ' ').trim();
   const header = `#EXTM3U\n#PLAYLIST:${plName}\n`;
   const tracks = playlist
     .map((song) => {
       const dur = song.duration_sec || 210;
-      const title = `${getSongArtist(song, lang)} - ${getSongTitle(song, lang)}`;
-      const url = song.preview_url || getYouTubeMusicUrl(song);
+      const title = `${getSongArtist(song, lang)} - ${getSongTitle(song, lang)}`.replace(/[\r\n]+/g, ' ');
+      const url =
+        song.preview_url && song.preview_url.startsWith('https://')
+          ? song.preview_url.replace(/[\r\n]+/g, '')
+          : getYouTubeMusicUrl(song);
       return `#EXTINF:${dur},${title}\n${url}`;
     })
     .join('\n');

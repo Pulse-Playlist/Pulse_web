@@ -11,17 +11,98 @@ import {
 
 let memoryPlaylistsCache: SavedPlaylist[] | null = null;
 
+const VALID_GENRES = new Set<GenreTag>(['band', 'kpop', 'rock', 'hiphop', 'edm', 'pop', 'jpop']);
+const TRUSTED_MEDIA_HOST_RE = /(?:^|\.)(?:mzstatic\.com|deezer\.com|apple\.com)$/i;
+const MAX_POST_BODY_BYTES = 64 * 1024;
+const MAX_SONGS_PER_PLAYLIST = 50;
+const MAX_STORED_PLAYLISTS = 100;
+
+function isSameOriginMutation(req: NextRequest): boolean {
+  const fetchSite = req.headers.get('sec-fetch-site');
+  if (fetchSite === 'cross-site') return false;
+  const origin = req.headers.get('origin');
+  const host = req.headers.get('host');
+  if (origin && host) {
+    try {
+      return new URL(origin).host === host;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sanitizeMediaUrl(url: unknown): string | null {
+  if (typeof url !== 'string' || url.length === 0 || url.length > 512) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return null;
+    if (!TRUSTED_MEDIA_HOST_RE.test(parsed.hostname)) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeNumericId(val: unknown): number | null {
+  if (typeof val === 'number' && Number.isInteger(val) && val > 0) return val;
+  if (typeof val === 'string' && /^\d{1,20}$/.test(val)) return Number(val);
+  return null;
+}
+
+function sanitizeSubmittedSong(raw: unknown): Song | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const s = raw as Record<string, unknown>;
+  const title = typeof s.title === 'string' ? s.title.trim().slice(0, 120) : '';
+  const artist = typeof s.artist === 'string' ? s.artist.trim().slice(0, 100) : '';
+  if (!title || !artist) return null;
+
+  const genre = VALID_GENRES.has(s.genre_tag as GenreTag) ? (s.genre_tag as GenreTag) : 'pop';
+  const rawBpm = typeof s.raw_bpm === 'number' && Number.isFinite(s.raw_bpm) ? Math.min(250, Math.max(0, s.raw_bpm)) : 0;
+  const runBpm = typeof s.running_bpm === 'number' && Number.isFinite(s.running_bpm) ? Math.min(250, Math.max(0, Math.round(s.running_bpm))) : Math.round(rawBpm);
+  const duration = typeof s.duration_sec === 'number' && Number.isFinite(s.duration_sec) ? Math.min(1800, Math.max(0, Math.round(s.duration_sec))) : 210;
+
+  return {
+    title,
+    artist,
+    title_ko: typeof s.title_ko === 'string' ? s.title_ko.trim().slice(0, 120) : title,
+    title_en: typeof s.title_en === 'string' ? s.title_en.trim().slice(0, 120) : title,
+    artist_ko: typeof s.artist_ko === 'string' ? s.artist_ko.trim().slice(0, 100) : artist,
+    artist_en: typeof s.artist_en === 'string' ? s.artist_en.trim().slice(0, 100) : artist,
+    normalized_key:
+      typeof s.normalized_key === 'string' && s.normalized_key.trim()
+        ? s.normalized_key.trim().slice(0, 160)
+        : `${title}::${artist}`.slice(0, 160),
+    album: typeof s.album === 'string' ? s.album.trim().slice(0, 120) : null,
+    cover_url: sanitizeMediaUrl(s.cover_url),
+    duration_sec: duration,
+    genre_tag: genre,
+    raw_bpm: rawBpm,
+    running_bpm: runBpm,
+    cadence_mode: 'native',
+    deezer_bpm: null,
+    beat_clarity: 1,
+    beat_salience: 1,
+    timing_stability: 1,
+    energy_rms: 0.1,
+    running_score: typeof s.running_score === 'number' && Number.isFinite(s.running_score) ? Math.min(100, Math.max(0, s.running_score)) : 75,
+    popularity_score: typeof s.popularity_score === 'number' && Number.isFinite(s.popularity_score) ? Math.min(100, Math.max(0, s.popularity_score)) : undefined,
+    preview_url: sanitizeMediaUrl(s.preview_url),
+    itunes_track_id: sanitizeNumericId(s.itunes_track_id),
+    melon_song_id: sanitizeNumericId(s.melon_song_id),
+    bugs_track_id: sanitizeNumericId(s.bugs_track_id),
+  };
+}
+
 function getPlaylistsFilePaths(): { primary: string; candidates: string[] } {
+  // Never write user-submitted runtime data into public/ (avoids static exposure bypassing middleware)
+  const runtimePath = '/tmp/pulse_playlists.json';
   const candidates = [
+    runtimePath,
     path.resolve(process.cwd(), 'public/data/playlists.json'),
     path.resolve(process.cwd(), 'web/public/data/playlists.json'),
-    '/tmp/pulse_playlists.json',
   ];
-  const primary = fs.existsSync(path.resolve(process.cwd(), 'public'))
-    ? path.resolve(process.cwd(), 'public/data/playlists.json')
-    : '/tmp/pulse_playlists.json';
-
-  return { primary, candidates };
+  return { primary: runtimePath, candidates };
 }
 
 function loadSongsFromLocal(): Song[] {
@@ -178,30 +259,14 @@ async function readPlaylists(): Promise<SavedPlaylist[]> {
 }
 
 function writePlaylists(playlists: SavedPlaylist[]): void {
-  memoryPlaylistsCache = playlists;
+  const capped = playlists.slice(0, MAX_STORED_PLAYLISTS);
+  memoryPlaylistsCache = capped;
 
-  const { primary, candidates } = getPlaylistsFilePaths();
-  let targetPath = primary;
-  for (const c of candidates) {
-    if (fs.existsSync(c)) {
-      targetPath = c;
-      break;
-    }
-  }
-
+  const { primary } = getPlaylistsFilePaths();
   try {
-    const dir = path.dirname(targetPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(targetPath, JSON.stringify(playlists, null, 2), 'utf-8');
+    fs.writeFileSync(primary, JSON.stringify(capped), 'utf-8');
   } catch {
-    // Fallback to writable /tmp directory on Vercel Serverless environment
-    try {
-      fs.writeFileSync('/tmp/pulse_playlists.json', JSON.stringify(playlists, null, 2), 'utf-8');
-    } catch {
-      // In-memory cache still holds the updated playlists
-    }
+    // In-memory cache still holds the updated playlists
   }
 }
 
@@ -238,38 +303,72 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json({ error: 'Forbidden origin' }, { status: 403 });
+  }
+
   try {
-    const body = await request.json();
+    const contentLength = Number(request.headers.get('content-length') || 0);
+    if (contentLength > MAX_POST_BODY_BYTES) {
+      return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
+    }
+
+    const rawText = await request.text();
+    if (rawText.length > MAX_POST_BODY_BYTES) {
+      return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
+    }
+
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(rawText);
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
+
     const { name, author, bpm, categories, songs } = body;
 
-    if (!name || typeof name !== 'string') {
+    if (!name || typeof name !== 'string' || !name.trim()) {
       return NextResponse.json({ error: 'Playlist name is required' }, { status: 400 });
     }
-    if (!bpm || typeof bpm !== 'number') {
-      return NextResponse.json({ error: 'Valid BPM is required' }, { status: 400 });
+    if (typeof bpm !== 'number' || !Number.isFinite(bpm) || bpm < 60 || bpm > 220) {
+      return NextResponse.json({ error: 'Valid BPM (60-220) is required' }, { status: 400 });
     }
-    if (!Array.isArray(songs) || songs.length === 0) {
-      return NextResponse.json({ error: 'Songs array is required' }, { status: 400 });
+    if (!Array.isArray(songs) || songs.length === 0 || songs.length > MAX_SONGS_PER_PLAYLIST) {
+      return NextResponse.json(
+        { error: `Songs array (1-${MAX_SONGS_PER_PLAYLIST}) is required` },
+        { status: 400 }
+      );
     }
+
+    const cleanSongs = songs
+      .map(sanitizeSubmittedSong)
+      .filter((s): s is Song => s !== null);
+    if (cleanSongs.length === 0) {
+      return NextResponse.json({ error: 'No valid songs provided' }, { status: 400 });
+    }
+
+    const cleanCategories = Array.isArray(categories)
+      ? categories.filter((c): c is GenreTag => VALID_GENRES.has(c as GenreTag)).slice(0, 3)
+      : [];
 
     const newPlaylist: SavedPlaylist = {
       id: `pl-${Date.now()}`,
-      name: name.trim(),
-      author: (author && typeof author === 'string' && author.trim()) || 'PULSE 러너',
-      bpm,
-      categories: Array.isArray(categories) && categories.length > 0 ? categories : ['band', 'rock'],
-      songs,
-      likes: 1, // Start with 1 like for the creator
+      name: name.trim().slice(0, 80),
+      author: (typeof author === 'string' && author.trim().slice(0, 40)) || 'PULSE 러너',
+      bpm: Math.round(bpm),
+      categories: cleanCategories.length > 0 ? cleanCategories : ['band', 'rock'],
+      songs: cleanSongs,
+      likes: 1,
       createdAt: new Date().toISOString(),
     };
 
     const currentPlaylists = await readPlaylists();
-    const updatedPlaylists = [newPlaylist, ...currentPlaylists];
+    const updatedPlaylists = [newPlaylist, ...currentPlaylists].slice(0, MAX_STORED_PLAYLISTS);
     writePlaylists(updatedPlaylists);
 
     return NextResponse.json({
       playlist: newPlaylist,
-      playlists: updatedPlaylists,
+      total: updatedPlaylists.length,
     });
   } catch (err) {
     console.error('Error creating playlist:', err);
@@ -278,12 +377,21 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json({ error: 'Forbidden origin' }, { status: 403 });
+  }
+
   try {
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
     const { id } = body;
 
-    if (!id || typeof id !== 'string') {
-      return NextResponse.json({ error: 'Playlist id is required' }, { status: 400 });
+    if (!id || typeof id !== 'string' || id.length > 64) {
+      return NextResponse.json({ error: 'Valid playlist id is required' }, { status: 400 });
     }
 
     const playlists = await readPlaylists();

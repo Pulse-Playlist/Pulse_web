@@ -10,7 +10,7 @@ import {
   FastForward,
   X,
 } from 'lucide-react';
-import { Song, AppLanguage, getSongTitle, getSongArtist } from '@/types/song';
+import { Song, AppLanguage, getSongTitle, getSongArtist, getSizedCoverUrl } from '@/types/song';
 import { getSongBpm, getBpmZoneColor } from '@/lib/playlistGenerator';
 
 export interface MiniPlayerDockProps {
@@ -105,7 +105,7 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
           >
             {currentSong.cover_url ? (
               <Image
-                src={currentSong.cover_url}
+                src={getSizedCoverUrl(currentSong.cover_url, 100)}
                 alt={title}
                 fill
                 className="object-cover"
