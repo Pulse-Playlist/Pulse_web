@@ -5,8 +5,9 @@ import Image from 'next/image';
 import { ChevronLeft, RotateCcw, Check, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { playTapKick } from '@/lib/soundEffects';
-import { getBpmZoneColor } from '@/lib/playlistGenerator';
+import { getBpmZoneColor, getReadableZoneColor } from '@/lib/playlistGenerator';
 import { AppLanguage } from '@/types/song';
+import { Button } from '@/components/ui/button';
 
 interface TapTempoScreenProps {
   initialBpm?: number;
@@ -63,6 +64,7 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
   // Determine dynamic color based on measured or initial BPM
   const currentEffectiveBpm = measuredBpm || initialBpm;
   const activeColor = getBpmZoneColor(currentEffectiveBpm);
+  const readableActiveColor = getReadableZoneColor(currentEffectiveBpm, isDark);
 
   const handleTap = () => {
     const now = performance.now();
@@ -145,67 +147,73 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
   const hasEnoughTaps = taps.length >= 2 && measuredBpm !== null;
 
   return (
-    <div className="flex flex-col gap-5 px-5 pt-3 pb-24 select-none relative overflow-x-hidden">
+    <div className="flex flex-col gap-5 px-5 pt-3 pb-4 select-none relative overflow-x-clip">
       {/* Top Bar */}
       <header className="z-10 pt-1">
-        {/* Row 1: Back Button, Brand Pill, Reset Button */}
         <div className="flex items-center justify-between">
-          <button
+          <Button
             type="button"
+            variant="glass"
+            size="icon"
             onClick={onBack}
             aria-label={lang === 'ko' ? '뒤로 가기' : 'Back'}
-            className="w-10 h-10 rounded-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border border-black/5 dark:border-white/10 flex items-center justify-center shadow-sm text-zinc-900 dark:text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
-          </button>
+          </Button>
 
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/60 dark:bg-zinc-900/60 backdrop-blur-md border border-black/5 dark:border-white/10 shadow-sm">
-            <div className="relative w-5 h-5 rounded-full overflow-hidden border border-zinc-200 dark:border-zinc-800">
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/70 dark:bg-zinc-900/70 backdrop-blur-md border border-border shadow-sm">
+            <div className="relative w-5 h-5 rounded-full overflow-hidden border border-border">
               <Image src={brandLogo} alt="PULSE" fill sizes="20px" className="object-cover" />
             </div>
-            <span className="font-black tracking-widest text-xs uppercase font-display text-zinc-900 dark:text-white">
+            <span className="font-black tracking-widest text-xs uppercase font-display text-foreground">
               PULSE
             </span>
           </div>
 
           {taps.length > 0 ? (
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="icon"
               onClick={resetTaps}
               aria-label={lang === 'ko' ? '초기화' : 'Reset'}
-              className="w-10 h-10 rounded-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border border-black/5 dark:border-white/10 flex items-center justify-center shadow-sm text-zinc-700 dark:text-zinc-300 hover:scale-105 active:scale-95 transition-transform cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-            </button>
+            </Button>
           ) : (
             <div className="w-10 h-10" />
           )}
         </div>
 
-        {/* Row 2: Apple HIG Large Title `Tap Tempo` + Right Status Badge */}
+        {/* Row 2: Large Title + Status Badge */}
         <div className="flex items-center justify-between mt-4">
           <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 block mb-0.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block mb-0.5">
               {lang === 'ko' ? 'RHYTHM STUDIO · 탭 템포' : 'RHYTHM STUDIO · TAP TEMPO'}
             </span>
-            <h1 className="text-[32px] font-black tracking-tight text-zinc-900 dark:text-white leading-none font-display">
+            <h1 className="text-[32px] font-black tracking-tight text-foreground leading-none font-display">
               {lang === 'ko' ? '탭 템포' : 'Tap Tempo'}
             </h1>
           </div>
 
           <div
-            className="px-3.5 py-1.5 rounded-full text-xs font-black shadow-sm tracking-wide transition-colors duration-300"
-            style={{
-              backgroundColor: hasEnoughTaps ? activeColor : 'rgba(161, 161, 170, 0.2)',
-              color: hasEnoughTaps && activeColor === '#C4FF00' ? '#000000' : '#ffffff',
-            }}
+            className={`px-3 py-1 rounded-full text-xs font-black tabular-nums shadow-sm tracking-wide transition-colors duration-300 ${
+              hasEnoughTaps ? '' : 'bg-secondary text-muted-foreground border border-border'
+            }`}
+            style={
+              hasEnoughTaps
+                ? {
+                    backgroundColor: activeColor,
+                    color: activeColor === '#C4FF00' ? '#000000' : '#ffffff',
+                  }
+                : undefined
+            }
           >
             {hasEnoughTaps ? `${measuredBpm} BPM` : 'READY'}
           </div>
         </div>
 
-        {/* Editorial Subtitle */}
-        <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mt-2">
+        <p className="text-xs font-medium text-muted-foreground mt-2">
           {lang === 'ko'
             ? '달리는 발걸음 박자에 맞춰 원형 패드를 가볍게 연속으로 터치하세요.'
             : 'Tap the circular studio pad to match your natural running cadence.'}
@@ -214,9 +222,7 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
 
       {/* Main Studio Tap Pad Section */}
       <main className="flex flex-col items-center justify-center text-center py-2 z-10">
-        {/* Central Rhythm Game Tap Pad Container */}
         <div className="relative flex items-center justify-center my-2">
-          {/* Floating Rhythm Combo Badges */}
           <div className="absolute -top-10 inset-x-0 flex flex-col items-center pointer-events-none z-20">
             <AnimatePresence>
               {floatingBadges.map((badge) => (
@@ -238,7 +244,6 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
             </AnimatePresence>
           </div>
 
-          {/* Expanding Neon Shockwave Rings */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <AnimatePresence>
               {shockwaves.map((wave) => (
@@ -249,35 +254,33 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.6, ease: 'easeOut' }}
                   className="absolute w-56 h-56 rounded-full border-2 pointer-events-none"
-                  style={{ borderColor: activeColor }}
+                  style={{ borderColor: readableActiveColor }}
                 />
               ))}
             </AnimatePresence>
           </div>
 
-          {/* Rhythm Game Interactive Central Apple HIG Studio Pad */}
           <button
             type="button"
             onClick={handleTap}
-            className={`relative w-56 h-56 rounded-full flex flex-col items-center justify-center p-6 border-2 cursor-pointer select-none transition-transform bg-zinc-100 dark:bg-zinc-900 shadow-md active:scale-95 ${
-              hasEnoughTaps ? '' : 'border-black/10 dark:border-white/10'
+            className={`relative w-56 h-56 rounded-full flex flex-col items-center justify-center p-6 border-2 cursor-pointer select-none transition-transform bg-card shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              hasEnoughTaps ? '' : 'border-border'
             }`}
             style={{
-              borderColor: hasEnoughTaps ? activeColor : undefined,
+              borderColor: hasEnoughTaps ? readableActiveColor : undefined,
             }}
           >
-            {/* Combo streak clean indicator */}
             {comboCount >= 3 && (
               <div
-                className="absolute top-5 flex items-center gap-1 text-[11px] font-black tracking-wider uppercase"
-                style={{ color: activeColor }}
+                className="absolute top-5 flex items-center gap-1 text-[11px] font-black tabular-nums tracking-wider uppercase"
+                style={{ color: readableActiveColor }}
               >
                 <Activity className="w-3.5 h-3.5" />
                 <span>{comboCount} STREAK</span>
               </div>
             )}
 
-            <span className="text-6xl font-black tracking-tighter text-zinc-900 dark:text-white font-display">
+            <span className="text-6xl font-black tracking-tighter tabular-nums text-foreground font-display">
               {measuredBpm ? measuredBpm : 'TAP'}
             </span>
 
@@ -297,7 +300,6 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
                 : 'Tap with Stride'}
             </span>
 
-            {/* Tap progress indicator dots */}
             <div className="absolute bottom-5 flex items-center gap-1.5">
               {[1, 2, 3, 4].map((step) => (
                 <div
@@ -308,7 +310,7 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
                       : 'opacity-25 bg-zinc-400 dark:bg-zinc-600'
                   }`}
                   style={{
-                    backgroundColor: taps.length >= step ? activeColor : undefined,
+                    backgroundColor: taps.length >= step ? readableActiveColor : undefined,
                   }}
                 />
               ))}
@@ -316,9 +318,8 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
           </button>
         </div>
 
-        {/* Tip & Reset Button */}
         <div className="flex flex-col items-center gap-2 mt-3">
-          <p className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs font-medium text-muted-foreground">
             {hasEnoughTaps
               ? lang === 'ko'
                 ? '꾸준히 탭할수록 더 정밀한 평균 케이던스가 계산됩니다.'
@@ -329,22 +330,20 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
           </p>
 
           {taps.length > 0 && (
-            <button
-              type="button"
-              onClick={resetTaps}
-              className="flex items-center gap-1.5 text-xs font-bold text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white mt-1 py-1.5 px-3.5 rounded-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border border-black/5 dark:border-white/10 transition-colors cursor-pointer shadow-sm active:scale-95"
-            >
+            <Button type="button" variant="glass" size="sm" onClick={resetTaps} className="mt-1">
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{lang === 'ko' ? '기록 초기화' : 'Reset'}</span>
-            </button>
+            </Button>
           )}
         </div>
       </main>
 
       {/* Bottom CTA Capsule Button */}
       <footer className="mt-2 z-10">
-        <button
+        <Button
           type="button"
+          size="lg"
+          variant={hasEnoughTaps ? 'default' : 'secondary'}
           disabled={!hasEnoughTaps}
           onClick={() => onConfirmBpm(currentEffectiveBpm)}
           style={
@@ -355,11 +354,7 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
                 }
               : undefined
           }
-          className={`w-full py-4 px-6 rounded-full font-black text-base transition-all flex items-center justify-center gap-2 shadow-sm ${
-            hasEnoughTaps
-              ? 'active:scale-[0.98] cursor-pointer'
-              : 'bg-zinc-200 dark:bg-zinc-900 text-zinc-400 dark:text-zinc-600 cursor-not-allowed'
-          }`}
+          className="w-full font-black tabular-nums shadow-sm"
         >
           <Check className="w-5 h-5 stroke-[2.5]" />
           <span>
@@ -371,7 +366,7 @@ export const TapTempoScreen: React.FC<TapTempoScreenProps> = ({
               ? '박자에 맞춰 탭해 주세요'
               : 'Tap to the rhythm'}
           </span>
-        </button>
+        </Button>
       </footer>
     </div>
   );

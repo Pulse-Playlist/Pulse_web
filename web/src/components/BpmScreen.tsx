@@ -18,7 +18,10 @@ import {
   updateBpmMetronome,
   stopBpmMetronome,
 } from '@/lib/soundEffects';
+import { getReadableZoneColor } from '@/lib/playlistGenerator';
 import { AppLanguage } from '@/types/song';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 interface BpmScreenProps {
   bpm: number;
@@ -101,6 +104,7 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
   };
 
   const zone = getBpmZone(bpm);
+  const readableZoneColor = getReadableZoneColor(bpm, isDark);
   const beatDuration = 60 / Math.max(60, Math.min(220, bpm));
 
   // Toggle Live Metronome Loop
@@ -184,111 +188,107 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
   ).bpm;
 
   return (
-    <div className="flex flex-col gap-5 px-5 pt-3 pb-24 select-none relative overflow-x-hidden">
+    <div className="flex flex-col gap-5 px-5 pt-3 pb-4 select-none relative overflow-x-clip">
       {/* Top Navigation & Large Title Section */}
       <header className="z-10 pt-1">
         {/* Row 1: Back Button, Brand Pill, Quick Controls */}
         <div className="flex items-center justify-between">
-          <button
+          <Button
             type="button"
+            variant="glass"
+            size="icon"
             onClick={handleNavigateBack}
             aria-label={lang === 'ko' ? '이전' : 'Back'}
-            className="w-10 h-10 rounded-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border border-black/5 dark:border-white/10 flex items-center justify-center shadow-sm text-zinc-900 dark:text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
-          </button>
+          </Button>
 
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/60 dark:bg-zinc-900/60 backdrop-blur-md border border-black/5 dark:border-white/10 shadow-sm">
-            <div className="relative w-5 h-5 rounded-full overflow-hidden border border-zinc-200 dark:border-zinc-800">
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/70 dark:bg-zinc-900/70 backdrop-blur-md border border-border shadow-sm">
+            <div className="relative w-5 h-5 rounded-full overflow-hidden border border-border">
               <Image src={brandLogo} alt="PULSE" fill sizes="20px" className="object-cover" />
             </div>
-            <span className="font-black tracking-widest text-xs uppercase font-display text-zinc-900 dark:text-white">
+            <span className="font-black tracking-widest text-xs uppercase font-display text-foreground">
               PULSE
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            {/* Quick Metronome Audio Toggle */}
-            <button
-              type="button"
-              onClick={handleToggleBeatLoop}
-              aria-label={isPlayingBeat ? '메트로놈 끄기' : '메트로놈 켜기'}
-              className={`w-10 h-10 rounded-full backdrop-blur-xl border border-black/5 dark:border-white/10 flex items-center justify-center shadow-sm transition-transform cursor-pointer active:scale-95 ${
-                isPlayingBeat
-                  ? 'bg-zinc-900 dark:bg-white text-[#C4FF00] dark:text-black'
-                  : 'bg-white/80 dark:bg-zinc-900/80 text-zinc-700 dark:text-zinc-300'
-              }`}
-            >
-              {isPlayingBeat ? (
-                <Volume2 className="w-4 h-4" style={{ color: zone.color }} />
-              ) : (
-                <VolumeX className="w-4 h-4" />
-              )}
-            </button>
-          </div>
+          <Button
+            type="button"
+            variant="glass"
+            size="icon"
+            onClick={handleToggleBeatLoop}
+            aria-label={isPlayingBeat ? '메트로놈 끄기' : '메트로놈 켜기'}
+            aria-pressed={isPlayingBeat}
+            className={isPlayingBeat ? 'bg-zinc-900 dark:bg-zinc-800 border-transparent' : ''}
+          >
+            {isPlayingBeat ? (
+              <Volume2 className="w-4 h-4" style={{ color: zone.color }} />
+            ) : (
+              <VolumeX className="w-4 h-4 text-muted-foreground" />
+            )}
+          </Button>
         </div>
 
-        {/* Row 2: Apple Music Replay Large Title + Zone Capsule Pill */}
-        <div className="flex items-center justify-between mt-4">
+        {/* Row 2: Large Title + Zone Capsule Pill */}
+        <div className="flex items-center justify-between gap-2 mt-4">
           <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 block mb-0.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block mb-0.5">
               {lang === 'ko' ? 'STEP 1 · 케이던스 설정' : 'STEP 1 · CADENCE SETUP'}
             </span>
-            <h1 className="text-[34px] font-black tracking-tight text-zinc-900 dark:text-white leading-none font-display">
+            <h1 className="text-[32px] font-black tracking-tight text-foreground leading-none font-display">
               {lang === 'ko' ? '케이던스' : 'Cadence'}
             </h1>
           </div>
 
           <span
-            className={`text-xs font-black px-3.5 py-1.5 rounded-full shadow-sm tracking-wide transition-all duration-300 ${zone.badgeBg}`}
+            className={`text-xs font-black px-3 py-1 rounded-full shadow-sm tracking-wide transition-all duration-300 shrink-0 ${zone.badgeBg}`}
           >
             {zone.label}
           </span>
         </div>
 
-        {/* Apple Music Replay Horizontal BPM Preset Strip */}
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-2.5 mt-3 -mx-5 px-5 border-b border-black/5 dark:border-white/5">
+        {/* Horizontal BPM Preset Strip */}
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-2.5 mt-3 -mx-5 px-5 border-b border-border/60">
           {BPM_PRESETS.map((p) => {
             const isSelected = p.bpm === closestPresetBpm;
             return (
-              <button
+              <Button
                 key={p.bpm}
                 type="button"
+                variant={isSelected ? 'pillActive' : 'pill'}
+                size="pill"
+                aria-pressed={isSelected}
                 onClick={() => handleUpdateBpmWithSound(p.bpm)}
-                className={`px-3 py-1 rounded-full text-xs shrink-0 transition-all cursor-pointer ${
-                  isSelected
-                    ? 'font-black bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-sm ring-1 ring-black/10'
-                    : 'font-bold text-zinc-400 dark:text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 bg-black/5 dark:bg-white/5'
-                }`}
+                className="h-8 px-3 tabular-nums"
               >
                 {lang === 'ko' ? p.labelKo : p.labelEn}
-              </button>
+              </Button>
             );
           })}
         </div>
 
-        {/* Apple Music Replay Editorial Statement Headline */}
+        {/* Editorial Statement Headline */}
         <div className="my-3 text-left">
-          <h2 className="text-[23px] sm:text-[25px] font-black tracking-tight leading-snug font-display">
+          <h2 className="text-[22px] sm:text-[24px] font-black tracking-tight leading-snug font-display">
             {lang === 'ko' ? (
               <>
-                <span className="text-zinc-400 dark:text-zinc-500">현재 목표 케이던스는 </span>
-                <span className="text-zinc-900 dark:text-white">{bpm} BPM</span>
-                <span className="text-zinc-400 dark:text-zinc-500"> · </span>
-                <span style={{ color: zone.color }}>{zone.label}</span>
-                <span className="text-zinc-400 dark:text-zinc-500">입니다.</span>
+                <span className="text-muted-foreground">현재 목표 케이던스는 </span>
+                <span className="text-foreground tabular-nums">{bpm} BPM</span>
+                <span className="text-muted-foreground"> · </span>
+                <span style={{ color: readableZoneColor }}>{zone.label}</span>
+                <span className="text-muted-foreground">입니다.</span>
               </>
             ) : (
               <>
-                <span className="text-zinc-400 dark:text-zinc-500">You&apos;re locked into </span>
-                <span className="text-zinc-900 dark:text-white">{bpm} BPM</span>
-                <span className="text-zinc-400 dark:text-zinc-500"> for </span>
-                <span style={{ color: zone.color }}>{zone.label}</span>
-                <span className="text-zinc-400 dark:text-zinc-500">.</span>
+                <span className="text-muted-foreground">You&apos;re locked into </span>
+                <span className="text-foreground tabular-nums">{bpm} BPM</span>
+                <span className="text-muted-foreground"> for </span>
+                <span style={{ color: readableZoneColor }}>{zone.label}</span>
+                <span className="text-muted-foreground">.</span>
               </>
             )}
           </h2>
-          <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mt-1">
+          <p className="text-xs font-medium text-muted-foreground mt-1">
             {lang === 'ko'
               ? '러닝 보폭과 심박수에 최적화된 맞춤 비트를 설정하세요.'
               : 'Dial in your stride cadence to match your ideal running tempo.'}
@@ -296,23 +296,22 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
         </div>
       </header>
 
-      {/* Main Apple HIG Glass Dial Card */}
+      {/* Main Glass Dial Card */}
       <main className="flex flex-col z-10">
-        <div className="relative p-5 rounded-[24px] bg-zinc-100/90 dark:bg-zinc-900/90 border border-black/[0.08] dark:border-white/[0.1] shadow-sm">
-          {/* Card Top: Mini Cover Logo + Heartbeat Interval Indicator */}
+        <Card className="relative p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="relative w-7 h-7 rounded-lg overflow-hidden border border-black/5 dark:border-white/10 shadow-sm">
+              <div className="relative w-7 h-7 rounded-lg overflow-hidden border border-border shadow-sm">
                 <Image src={zone.logo} alt="Zone Cover" fill sizes="28px" className="object-cover" />
               </div>
-              <span className="text-xs font-black tracking-wide text-zinc-800 dark:text-zinc-200">
+              <span className="text-xs font-black tracking-wide text-foreground">
                 PULSE Engine
               </span>
             </div>
 
             <div
-              className="flex items-center gap-1 text-[11px] font-bold"
-              style={{ color: zone.color }}
+              className="flex items-center gap-1 text-[11px] font-bold tabular-nums"
+              style={{ color: readableZoneColor }}
             >
               <Activity className="w-3.5 h-3.5" />
               <span>{beatDuration.toFixed(2)}s/beat</span>
@@ -321,14 +320,16 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
 
           {/* Stepper & Number Display */}
           <div className="flex items-center justify-center gap-4 py-2">
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="icon"
               onClick={() => handleNudge(-1)}
               aria-label={lang === 'ko' ? '1 감소' : '-1 BPM'}
-              className="w-12 h-12 rounded-full bg-white dark:bg-zinc-800 border border-black/5 dark:border-white/10 text-zinc-900 dark:text-white flex items-center justify-center shadow-sm active:scale-95 transition-transform cursor-pointer"
+              className="w-12 h-12"
             >
               <Minus className="w-5 h-5 stroke-[2.5]" />
-            </button>
+            </Button>
 
             <div className="flex items-baseline justify-center">
               <input
@@ -338,8 +339,8 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
                 onChange={handleInputChange}
                 onBlur={handleInputBlur}
                 aria-label="BPM 숫자 입력"
-                className="w-32 text-center text-6xl font-black tracking-tighter text-zinc-900 dark:text-white bg-transparent border-b-2 border-transparent focus:border-current focus:outline-none font-display transition-colors"
-                style={{ caretColor: zone.color }}
+                className="w-32 text-center text-6xl font-black tracking-tighter tabular-nums text-foreground bg-transparent border-b-2 border-transparent focus-visible:border-current focus-visible:outline-none font-display transition-colors"
+                style={{ caretColor: readableZoneColor }}
               />
               <span
                 className="text-xs font-black px-2.5 py-0.5 rounded-full ml-1.5 shadow-sm transition-colors duration-300"
@@ -352,14 +353,16 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
               </span>
             </div>
 
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="icon"
               onClick={() => handleNudge(1)}
               aria-label={lang === 'ko' ? '1 증가' : '+1 BPM'}
-              className="w-12 h-12 rounded-full bg-white dark:bg-zinc-800 border border-black/5 dark:border-white/10 text-zinc-900 dark:text-white flex items-center justify-center shadow-sm active:scale-95 transition-transform cursor-pointer"
+              className="w-12 h-12"
             >
               <Plus className="w-5 h-5 stroke-[2.5]" />
-            </button>
+            </Button>
           </div>
 
           {/* Smooth Tactile Slider */}
@@ -371,40 +374,40 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
               step={1}
               value={Math.max(80, Math.min(200, bpm))}
               onChange={handleSliderChange}
+              aria-label={lang === 'ko' ? '목표 BPM 슬라이더' : 'Target BPM slider'}
               style={{
                 accentColor: zone.color,
                 ['--slider-thumb-color' as string]: zone.color,
               }}
-              className="w-full cursor-pointer h-2 bg-zinc-200 dark:bg-zinc-800 rounded-lg appearance-none"
+              className="w-full cursor-pointer h-2 bg-muted rounded-lg appearance-none"
             />
-            <div className="flex justify-between text-[11px] font-bold text-zinc-400 mt-2">
-              <span className={bpm <= 130 ? 'text-zinc-900 dark:text-white font-black' : ''}>
+            <div className="flex justify-between text-[11px] font-bold text-muted-foreground tabular-nums mt-2">
+              <span className={bpm <= 130 ? 'text-foreground font-black' : ''}>
                 80 ({lang === 'ko' ? '웜업' : 'Warmup'})
               </span>
-              <span
-                className={
-                  bpm > 130 && bpm <= 160 ? 'text-zinc-900 dark:text-white font-black' : ''
-                }
-              >
+              <span className={bpm > 130 && bpm <= 160 ? 'text-foreground font-black' : ''}>
                 140 ({lang === 'ko' ? '조깅' : 'Jogging'})
               </span>
-              <span className={bpm > 160 ? 'text-zinc-900 dark:text-white font-black' : ''}>
+              <span className={bpm > 160 ? 'text-foreground font-black' : ''}>
                 200 ({lang === 'ko' ? '스프린트' : 'Sprint'})
               </span>
             </div>
           </div>
 
           {/* Live Beat Audio Feedback Toggle inside Card */}
-          <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/10">
-            <button
+          <div className="mt-4 pt-3 border-t border-border">
+            <Button
               type="button"
+              variant="glass"
+              size="default"
               onClick={handleToggleBeatLoop}
-              className={`w-full py-2.5 px-4 rounded-full font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition-transform cursor-pointer shadow-sm ${
+              aria-pressed={isPlayingBeat}
+              className={`w-full h-10 text-xs tabular-nums ${
                 isPlayingBeat
-                  ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 ring-2'
-                  : 'bg-white/80 dark:bg-zinc-800/80 text-zinc-800 dark:text-zinc-200 border border-black/5 dark:border-white/10 hover:bg-white dark:hover:bg-zinc-800'
+                  ? 'bg-zinc-900 dark:bg-zinc-800 text-white border-2 hover:bg-zinc-900 dark:hover:bg-zinc-800'
+                  : ''
               }`}
-              style={isPlayingBeat ? { borderColor: zone.color } : {}}
+              style={isPlayingBeat ? { borderColor: zone.color } : undefined}
             >
               {isPlayingBeat ? (
                 <>
@@ -427,45 +430,46 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
                 </>
               ) : (
                 <>
-                  <VolumeX className="w-4 h-4 text-zinc-400" />
-                  <span>
-                    {lang === 'ko' ? '이 템포 비트 들어보기' : 'Preview this beat'}
-                  </span>
+                  <VolumeX className="w-4 h-4 text-muted-foreground" />
+                  <span>{lang === 'ko' ? '이 템포 비트 들어보기' : 'Preview this beat'}</span>
                 </>
               )}
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
 
         {/* Tap Tempo Capsule Button */}
-        <button
+        <Button
           type="button"
+          variant="glass"
+          size="default"
           onClick={handleNavigateTapTempo}
-          className="w-full mt-3 py-3 px-5 rounded-full bg-white/80 dark:bg-zinc-900/80 hover:bg-white dark:hover:bg-zinc-800 backdrop-blur-xl border border-black/5 dark:border-white/10 text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition-transform cursor-pointer shadow-sm"
+          className="w-full mt-3 text-xs"
         >
-          <Hand className="w-4 h-4" style={{ color: zone.color }} />
+          <Hand className="w-4 h-4" style={{ color: readableZoneColor }} />
           <span>
             {lang === 'ko'
               ? '내 발걸음에 맞추기? 화면 탭해서 템포 찾기'
               : 'Match your stride? Tap tempo to find BPM'}
           </span>
-        </button>
+        </Button>
       </main>
 
       {/* Bottom CTA Button */}
       <footer className="mt-2 z-10">
-        <button
+        <Button
           type="button"
+          size="lg"
           onClick={handleNavigateNext}
           style={{
             backgroundColor: zone.color,
             color: bpm <= 130 ? '#000000' : '#FFFFFF',
           }}
-          className="w-full py-4 px-6 rounded-full font-black text-base shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full font-black shadow-sm"
         >
           <span>{lang === 'ko' ? '다음 단계 (장르 선택)' : 'Next (Select Genres)'}</span>
           <ArrowRight className="w-5 h-5 stroke-[2.5]" />
-        </button>
+        </Button>
       </footer>
     </div>
   );

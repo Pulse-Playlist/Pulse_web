@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
+import { Button } from '@/components/ui/button';
 import { playTapKick, playPopSound } from '@/lib/soundEffects';
 import {
   AppLanguage,
@@ -25,7 +26,7 @@ import {
   getSongKey,
   getSizedCoverUrl,
 } from '@/types/song';
-import { getPlaylistCoverUrl, getSongBpm } from '@/lib/playlistGenerator';
+import { getPlaylistCoverUrl, getSongBpm, getReadableZoneColor } from '@/lib/playlistGenerator';
 
 export interface HomeScreenProps {
   isDark: boolean;
@@ -203,93 +204,90 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   }, [songsPool]);
 
   return (
-    <div className="flex flex-col min-h-dvh select-none pb-24 px-5 pt-3 space-y-7">
+    <div className="flex flex-col select-none px-5 pt-3 pb-4 space-y-6">
       {/* ========================================================
           Apple HIG Large Title Header Bar
           ======================================================== */}
-      <header className="pt-2 pb-1 flex items-end justify-between">
+      <header className="pt-1 pb-1 flex items-end justify-between">
         <div>
-          <p className="text-[11px] font-black tracking-wider uppercase text-zinc-400 dark:text-zinc-500 mb-0.5">
+          <p className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground mb-0.5">
             {todayDateStr}
           </p>
-          <h1 className="text-[34px] font-black tracking-tight leading-none text-zinc-900 dark:text-white font-display">
+          <h1 className="text-[32px] font-black tracking-tight leading-none text-foreground font-display">
             {lang === 'ko' ? '홈' : 'Home'}
           </h1>
         </div>
 
-        {/* Circular Apple HIG glass avatar/control buttons */}
+        {/* Circular Apple HIG glass control buttons (unified 40x40px) */}
         <div className="flex items-center gap-2">
-          {/* Language Toggle circular glass button */}
-          <button
+          <Button
             type="button"
+            variant="glass"
+            size="icon"
             onClick={() => {
               playPopSound();
               onToggleLang();
             }}
-            className="w-9 h-9 rounded-full bg-zinc-200/75 dark:bg-zinc-800/85 backdrop-blur-md border border-black/5 dark:border-white/10 text-[11px] font-black text-zinc-800 dark:text-[#C4FF00] flex items-center justify-center cursor-pointer active:scale-95 transition-transform shadow-xs"
+            className="text-[11px] font-black text-foreground dark:text-[#C4FF00]"
             aria-label="언어 전환 / Language toggle"
             title="한국어 / English"
           >
             {lang === 'ko' ? 'EN' : 'KO'}
-          </button>
+          </Button>
 
-          {/* ThemeToggle inside matching glass circle */}
-          <div className="w-9 h-9 rounded-full bg-zinc-200/75 dark:bg-zinc-800/85 backdrop-blur-md border border-black/5 dark:border-white/10 flex items-center justify-center shadow-xs">
-            <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
-          </div>
+          <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
 
-          {/* Circular Profile/Artist Bubble badge */}
           {onOpenArtistSelect && (
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="icon"
               onClick={() => {
                 playPopSound(true);
                 onOpenArtistSelect();
               }}
-              className="w-9 h-9 rounded-full bg-zinc-200/75 dark:bg-zinc-800/85 backdrop-blur-md border border-black/5 dark:border-white/10 flex items-center justify-center cursor-pointer active:scale-95 transition-transform shadow-xs relative"
               aria-label="최애 아티스트 취향 설정"
               title={lang === 'ko' ? '최애 아티스트 취향 설정' : 'Artist Taste Profile'}
             >
               {preferredArtistsCount > 0 ? (
-                <span className="text-[11px] font-black text-zinc-900 dark:text-[#C4FF00]">
+                <span className="text-xs font-black tabular-nums text-[#4D7C0F] dark:text-[#C4FF00]">
                   {preferredArtistsCount}
                 </span>
               ) : (
-                <Sparkles className="w-4 h-4 text-zinc-700 dark:text-[#C4FF00]" />
+                <Sparkles className="w-4 h-4 text-[#4D7C0F] dark:text-[#C4FF00]" />
               )}
-            </button>
+            </Button>
           )}
         </div>
       </header>
 
       {/* ========================================================
-          Section 1: Top Picks for You (Fixed 2-Column Side-by-Side Grid, No Horizontal Scroll)
+          Section 1: Top Picks for You (Fixed 2-Column Side-by-Side Grid)
           ======================================================== */}
       <section className="space-y-3">
-        <h2 className="text-[21px] font-black tracking-tight text-zinc-900 dark:text-white">
+        <h2 className="text-[20px] font-black tracking-tight text-foreground font-display">
           {lang === 'ko' ? '맞춤 추천' : 'Top Picks for You'}
         </h2>
 
         <div className="grid grid-cols-2 gap-3">
           {/* Card 1 — Primary "Create Cadence Mix" Card */}
-          <div
+          <button
+            type="button"
             onClick={() => {
               playTapKick(1);
               onStart();
             }}
-            className="w-full rounded-[20px] p-3 flex flex-col justify-between bg-[#161618] dark:bg-[#141416] text-white shadow-md border border-black/5 dark:border-white/10 cursor-pointer group relative overflow-hidden active:scale-[0.98] transition-transform"
+            className="w-full text-left rounded-[20px] p-3 flex flex-col justify-between bg-[#161618] dark:bg-[#141416] text-white shadow-md border border-black/10 dark:border-white/10 cursor-pointer group relative overflow-hidden active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {/* Top inner square artwork box */}
             <div className="w-full aspect-square rounded-[14px] bg-zinc-900 border border-white/[0.07] flex flex-col items-center justify-center relative overflow-hidden shadow-inner">
               <Star className="w-12 h-12 text-[#C4FF00] fill-[#C4FF00] group-hover:scale-[1.03] transition-transform duration-200" />
 
               <div className="absolute bottom-2 left-2">
-                <span className="bg-white/10 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10">
+                <span className="bg-white/10 backdrop-blur-md text-white text-[10px] font-bold tabular-nums px-2 py-0.5 rounded-full border border-white/10">
                   160 BPM
                 </span>
               </div>
 
-              {/* + Create overlay on hover */}
               <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10">
                 <span className="px-3 py-1 rounded-full bg-[#C4FF00] text-black font-black text-xs shadow-md flex items-center gap-1 scale-95 group-hover:scale-100 transition-transform">
                   <Plus className="w-3.5 h-3.5 stroke-[3]" />
@@ -298,8 +296,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </div>
 
-            {/* Bottom editorial caption inside the dark card */}
-            <div className="pt-2.5">
+            <div className="pt-2.5 w-full">
               <p className="text-[10px] font-semibold text-zinc-400">
                 {lang === 'ko' ? '맞춤 러닝 케이던스' : 'Made for Your Pace'}
               </p>
@@ -307,25 +304,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span className="truncate">{lang === 'ko' ? '러닝 플리 만들기' : 'Create Cadence Mix'}</span>
                 <ArrowRight className="w-3.5 h-3.5 text-[#C4FF00] shrink-0 group-hover:translate-x-0.5 transition-transform" />
               </div>
-              <p className="text-[11px] text-zinc-400 line-clamp-2 mt-0.5 leading-snug">
+              <p className="text-[11px] text-zinc-400 line-clamp-2 mt-0.5 leading-snug tabular-nums">
                 {lang === 'ko'
                   ? `${totalSongsCount.toLocaleString()}곡 중 내 보폭에 맞는 30곡 생성`
                   : `Sync 30 tracks from ${totalSongsCount.toLocaleString()} songs.`}
               </p>
             </div>
-          </div>
+          </button>
 
           {/* Card 2 — "Artist Taste Selection" Fixed Side-by-Side Card */}
-          <div
+          <button
+            type="button"
             onClick={() => {
               playPopSound(true);
               onOpenArtistSelect?.();
             }}
-            className="w-full rounded-[20px] p-3 flex flex-col justify-between bg-[#161618] dark:bg-[#141416] text-white shadow-md border border-black/5 dark:border-white/10 cursor-pointer group relative overflow-hidden active:scale-[0.98] transition-transform"
+            className="w-full text-left rounded-[20px] p-3 flex flex-col justify-between bg-[#161618] dark:bg-[#141416] text-white shadow-md border border-black/10 dark:border-white/10 cursor-pointer group relative overflow-hidden active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {/* Inner square graphic box */}
             <div className="w-full aspect-square rounded-[14px] bg-gradient-to-br from-zinc-800 to-zinc-950 border border-white/[0.07] flex flex-col items-center justify-center relative overflow-hidden shadow-inner">
-              {/* Minimal concentric rings / geometric accent */}
               <div className="absolute w-24 h-24 rounded-full border border-white/5 pointer-events-none" />
               <div className="absolute w-16 h-16 rounded-full border border-white/10 pointer-events-none" />
 
@@ -336,14 +332,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
 
               <div className="absolute bottom-2 left-2">
-                <span className="bg-white/10 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10">
+                <span className="bg-white/10 backdrop-blur-md text-white text-[10px] font-bold tabular-nums px-2 py-0.5 rounded-full border border-white/10">
                   {preferredArtistsCount > 0 ? `${preferredArtistsCount} ARTISTS` : 'TASTE PROFILE'}
                 </span>
               </div>
             </div>
 
-            {/* Bottom text */}
-            <div className="pt-2.5">
+            <div className="pt-2.5 w-full">
               <p className="text-[10px] font-semibold text-[#C4FF00]">
                 {lang === 'ko' ? '취향 아티스트' : 'Taste Profile'}
               </p>
@@ -351,7 +346,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span className="truncate">{lang === 'ko' ? '최애 아티스트 고르기' : 'Pick Favorite Artists'}</span>
                 <ArrowRight className="w-3.5 h-3.5 text-[#C4FF00] shrink-0 group-hover:translate-x-0.5 transition-transform" />
               </div>
-              <p className="text-[11px] text-zinc-400 line-clamp-2 mt-0.5 leading-snug">
+              <p className="text-[11px] text-zinc-400 line-clamp-2 mt-0.5 leading-snug tabular-nums">
                 {preferredArtistsCount > 0
                   ? lang === 'ko'
                     ? `${preferredArtistsCount}팀의 최애 아티스트 취향 반영 중`
@@ -361,86 +356,56 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   : 'Pick artists to personalize your mix'}
               </p>
             </div>
-          </div>
+          </button>
         </div>
       </section>
 
       {/* ========================================================
-          Section 2: ☆ Favourite Cadence Hits > — Apple Music 4-Row Horizontal Track Grid
+          Section 2: ☆ Favourite Cadence Hits > — 4-Row Horizontal Track Grid
           ======================================================== */}
       <section className="space-y-3">
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <Star className="w-4 h-4 text-[#C4FF00] fill-[#C4FF00]" />
-              <h2 className="text-[20px] font-black tracking-tight text-zinc-900 dark:text-white">
+              <Star className="w-4 h-4 text-[#4D7C0F] dark:text-[#C4FF00] fill-current" />
+              <h2 className="text-[20px] font-black tracking-tight text-foreground font-display">
                 {lang === 'ko' ? '인기 러닝 케이던스 트랙' : 'Favourite Cadence Hits'}
               </h2>
-              <ChevronRight className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </div>
           </div>
 
-          {/* Compact BPM Zone filter pills with Apple HIG colored dots */}
+          {/* Compact BPM Zone filter pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                playPopSound();
-                setActiveFilter('all');
-              }}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${
-                activeFilter === 'all'
-                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-black shadow-xs'
-                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-              }`}
-            >
-              {lang === 'ko' ? '전체' : 'All'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playPopSound();
-                setActiveFilter('under130');
-              }}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer flex items-center ${
-                activeFilter === 'under130'
-                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-black shadow-xs'
-                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-[#C4FF00] inline-block mr-1.5 shrink-0" />
-              ~130 BPM
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playPopSound();
-                setActiveFilter('131to160');
-              }}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer flex items-center ${
-                activeFilter === '131to160'
-                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-black shadow-xs'
-                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-[#3B82F6] inline-block mr-1.5 shrink-0" />
-              131~160 BPM
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playPopSound();
-                setActiveFilter('over161');
-              }}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer flex items-center ${
-                activeFilter === 'over161'
-                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-black shadow-xs'
-                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-[#FF4B4B] inline-block mr-1.5 shrink-0" />
-              161+ BPM
-            </button>
+            {(
+              [
+                { id: 'all', label: lang === 'ko' ? '전체' : 'All', dot: null },
+                { id: 'under130', label: '~130 BPM', dot: '#C4FF00' },
+                { id: '131to160', label: '131~160 BPM', dot: '#3B82F6' },
+                { id: 'over161', label: '161+ BPM', dot: '#FF4B4B' },
+              ] as { id: BpmFilter; label: string; dot: string | null }[]
+            ).map((f) => (
+              <Button
+                key={f.id}
+                type="button"
+                variant={activeFilter === f.id ? 'pillActive' : 'pill'}
+                size="pill"
+                aria-pressed={activeFilter === f.id}
+                onClick={() => {
+                  playPopSound();
+                  setActiveFilter(f.id);
+                }}
+                className="h-8 px-3 gap-1.5"
+              >
+                {f.dot && (
+                  <span
+                    className="w-2 h-2 rounded-full inline-block shrink-0 border border-black/15"
+                    style={{ backgroundColor: f.dot }}
+                  />
+                )}
+                <span>{f.label}</span>
+              </Button>
+            ))}
           </div>
         </div>
 
@@ -456,6 +421,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   const songKey = getSongKey(song);
                   const bpm = getSongBpm(song) || 150;
                   const zoneStyle = getBpmZoneStyle(bpm);
+                  const readableColor = getReadableZoneColor(bpm, isDark);
                   const isStarred =
                     (preferredArtists &&
                       preferredArtists.some((pa) =>
@@ -473,7 +439,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         playPopSound();
                         onSelectSongPreview?.(song);
                       }}
-                      className={`flex items-center gap-3 py-2 border-b border-zinc-200/70 dark:border-zinc-800/70 last:border-b-0 group cursor-pointer rounded-xl px-1.5 transition-colors ${
+                      className={`flex items-center gap-3 py-2 border-b border-border/70 last:border-b-0 group cursor-pointer rounded-xl px-1.5 transition-colors ${
                         isCurrentTrack
                           ? `${zoneStyle.bg} border-transparent`
                           : 'hover:bg-black/5 dark:hover:bg-white/5 active:bg-black/5 dark:active:bg-white/5'
@@ -484,7 +450,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         {isStarred ? (
                           <Star
                             className="w-3.5 h-3.5 fill-current"
-                            style={{ color: zoneStyle.accent }}
+                            style={{ color: readableColor }}
                           />
                         ) : (
                           <span className="w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -492,7 +458,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       </div>
 
                       {/* Album Cover Thumbnail */}
-                      <div className="w-12 h-12 rounded-xl overflow-hidden relative shrink-0 bg-zinc-200 dark:bg-zinc-800 border border-black/5 dark:border-white/10 shadow-xs">
+                      <div className="w-12 h-12 rounded-xl overflow-hidden relative shrink-0 bg-muted border border-border shadow-sm">
                         {song.cover_url ? (
                           <Image
                             src={getSizedCoverUrl(song.cover_url, 100)}
@@ -507,7 +473,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           </div>
                         )}
 
-                        {/* Play/Pause overlay */}
                         <div
                           className={`absolute inset-0 flex items-center justify-center transition-all ${
                             isPlaying
@@ -526,26 +491,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         </div>
                       </div>
 
-                      {/* Song Title & Subtitle (Clean layout without redundant BPM to prevent truncation) */}
+                      {/* Song Title & Subtitle */}
                       <div className="flex-1 min-w-0 pr-1">
-                        <h4
+                        <h3
                           className={`text-[14px] font-bold truncate transition-colors ${
                             isCurrentTrack
                               ? zoneStyle.text
-                              : 'text-zinc-900 dark:text-white group-hover:text-zinc-700 dark:group-hover:text-zinc-200'
+                              : 'text-foreground group-hover:opacity-80'
                           }`}
                         >
                           {getSongTitle(song, lang)}
-                        </h4>
-                        <p className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                        </h3>
+                        <p className="text-[12px] font-medium text-muted-foreground truncate mt-0.5">
                           {getSongArtist(song, lang)}
                         </p>
                       </div>
 
-                      {/* Right: BPM Zone Badge & More button */}
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      {/* Right: BPM Zone Badge & Preview button */}
+                      <div className="flex items-center gap-1 shrink-0">
                         <span
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-md tabular-nums ${zoneStyle.bg} ${zoneStyle.text} border ${zoneStyle.border}`}
+                          className={`text-[10px] font-black px-2 py-0.5 rounded-full tabular-nums ${zoneStyle.bg} ${zoneStyle.text} border ${zoneStyle.border}`}
                         >
                           {bpm} BPM
                         </span>
@@ -556,8 +521,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             playPopSound();
                             onSelectSongPreview?.(song);
                           }}
-                          className="p-1.5 rounded-full text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
-                          title="More options"
+                          aria-label={`${getSongTitle(song, lang)} ${lang === 'ko' ? '미리듣기' : 'preview'}`}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
@@ -569,8 +534,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             ))}
           </div>
         ) : (
-          <div className="p-6 rounded-2xl bg-zinc-100 dark:bg-zinc-900/50 text-center border border-dashed border-zinc-200 dark:border-zinc-800">
-            <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
+          <div className="p-6 rounded-2xl bg-card text-center border border-dashed border-border">
+            <p className="text-xs font-bold text-muted-foreground">
               {lang === 'ko'
                 ? '해당 BPM 조건의 트랙이 없습니다'
                 : 'No tracks found in this BPM range'}
@@ -580,24 +545,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </section>
 
       {/* ========================================================
-          Section 3: Community Cadence Mixes > — Apple Music Square Album Carousel
+          Section 3: Community Cadence Mixes > — Square Album Carousel
           ======================================================== */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1">
-            <h2 className="text-[20px] font-black tracking-tight text-zinc-900 dark:text-white">
+            <h2 className="text-[20px] font-black tracking-tight text-foreground font-display">
               {lang === 'ko' ? '실시간 러닝 플리' : 'Community Cadence Mixes'}
             </h2>
-            <ChevronRight className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </div>
-          <span className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">
+          <span className="text-[11px] font-bold tabular-nums text-muted-foreground bg-secondary px-2.5 py-0.5 rounded-full">
             {filteredPlaylists.length} {lang === 'ko' ? '개' : 'mixes'}
           </span>
         </div>
 
-        {/* Square Album Horizontal Scroll-Snap Container (w-[148px] for optimal mobile viewport proportion) */}
         {filteredPlaylists.length > 0 ? (
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 scrollbar-none -mx-5 px-5 pb-4">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 scrollbar-none -mx-5 px-5 pb-2">
             {filteredPlaylists.map((pl) => {
               const cover = getPlaylistCoverUrl(pl.bpm);
               const isLiked = userLikedSet.has(pl.id);
@@ -612,27 +576,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   }}
                   className="w-[148px] shrink-0 snap-start cursor-pointer group"
                 >
-                  {/* Square Artwork */}
-                  <div className="w-[148px] h-[148px] rounded-[18px] overflow-hidden relative bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm group-hover:scale-[1.02] transition-transform">
+                  <div className="w-[148px] h-[148px] rounded-[20px] overflow-hidden relative bg-zinc-900 border border-border shadow-sm group-hover:scale-[1.02] transition-transform">
                     <Image src={cover} alt={pl.name} fill sizes="148px" className="object-cover" />
 
-                    {/* Top-left pill badge */}
                     <div className="absolute top-2 left-2">
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${zoneStyle.badgeBg} shadow-xs`}
+                        className={`text-[10px] font-bold tabular-nums px-2 py-0.5 rounded-full ${zoneStyle.badgeBg} shadow-sm`}
                       >
                         {pl.bpm} BPM
                       </span>
                     </div>
 
-                    {/* Bottom-right heart like button */}
                     <button
                       type="button"
                       onClick={(e) => handleLike(pl.id, e)}
-                      className={`absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 backdrop-blur-md transition-all active:scale-90 cursor-pointer shadow-xs ${
+                      aria-label={`${pl.name} ${lang === 'ko' ? '좋아요' : 'like'} (${pl.likes})`}
+                      aria-pressed={isLiked}
+                      className={`absolute bottom-2 right-2 min-h-[28px] px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums flex items-center gap-1 backdrop-blur-md transition-all active:scale-90 cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         isLiked
                           ? 'bg-rose-500 text-white'
-                          : 'bg-black/60 text-white/90 hover:bg-black/80 border border-white/10'
+                          : 'bg-black/65 text-white/95 hover:bg-black/80 border border-white/15'
                       }`}
                     >
                       <Heart
@@ -643,7 +606,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <span>{pl.likes}</span>
                     </button>
 
-                    {/* Play hover overlay */}
                     <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
                       <div className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center shadow-md">
                         <Play className="w-4 h-4 fill-black ml-0.5" />
@@ -651,11 +613,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </div>
                   </div>
 
-                  {/* Below square artwork */}
-                  <h3 className="text-[13px] font-bold text-zinc-900 dark:text-white truncate mt-1.5 group-hover:text-[#00A344] dark:group-hover:text-[#C4FF00] transition-colors">
+                  <h3 className="text-[13px] font-bold text-foreground truncate mt-1.5 group-hover:text-[#4D7C0F] dark:group-hover:text-[#C4FF00] transition-colors">
                     {pl.name}
                   </h3>
-                  <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
+                  <p className="text-[11px] font-medium text-muted-foreground truncate tabular-nums">
                     {pl.author} · {pl.songs.length}
                     {lang === 'ko' ? '곡' : ' tracks'}
                   </p>
@@ -664,8 +625,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             })}
           </div>
         ) : (
-          <div className="w-full py-10 rounded-2xl bg-zinc-100 dark:bg-zinc-900/50 text-center border border-dashed border-zinc-200 dark:border-zinc-800">
-            <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
+          <div className="w-full py-10 rounded-2xl bg-card text-center border border-dashed border-border">
+            <p className="text-xs font-bold text-muted-foreground">
               {lang === 'ko'
                 ? '해당 BPM 조건의 플레이리스트가 없어요'
                 : 'No playlists in this BPM range'}

@@ -8,6 +8,8 @@ import confetti from 'canvas-confetti';
 import { GenreTag, AppLanguage } from '@/types/song';
 import { getBpmZoneColor } from '@/lib/playlistGenerator';
 import { playPopSound, playSuccessFanfare, playDialTick } from '@/lib/soundEffects';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface CategoryScreenProps {
   selectedCategories: GenreTag[];
@@ -143,25 +145,26 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-5 px-5 pt-3 pb-24 select-none relative overflow-x-hidden">
+    <div className="flex flex-col gap-5 px-5 pt-3 pb-4 select-none relative overflow-x-clip">
       {/* Top Header */}
       <header className="z-10 pt-1">
         {/* Row 1: Back Button, Brand Pill, Spacer */}
         <div className="flex items-center justify-between">
-          <button
+          <Button
             type="button"
+            variant="glass"
+            size="icon"
             onClick={onBack}
             aria-label={lang === 'ko' ? '이전' : 'Back'}
-            className="w-10 h-10 rounded-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border border-black/5 dark:border-white/10 flex items-center justify-center shadow-sm text-zinc-900 dark:text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
-          </button>
+          </Button>
 
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/60 dark:bg-zinc-900/60 backdrop-blur-md border border-black/5 dark:border-white/10 shadow-sm">
-            <div className="relative w-5 h-5 rounded-full overflow-hidden border border-zinc-200 dark:border-zinc-800">
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/75 dark:bg-zinc-900/75 backdrop-blur-md border border-border shadow-sm">
+            <div className="relative w-5 h-5 rounded-full overflow-hidden border border-border">
               <Image src={brandLogo} alt="PULSE" fill sizes="20px" className="object-cover" />
             </div>
-            <span className="font-black tracking-widest text-xs uppercase font-display text-zinc-900 dark:text-white">
+            <span className="font-black tracking-widest text-xs uppercase font-display text-foreground">
               PULSE
             </span>
           </div>
@@ -170,36 +173,34 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
         </div>
 
         {/* Row 2: Apple Music Large Title `Genres` + Count Pill Badge */}
-        <div className="flex items-center justify-between mt-4">
+        <div className="flex items-center justify-between mt-4 gap-3">
           <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 block mb-0.5">
+            <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block mb-0.5">
               {lang === 'ko' ? 'STEP 2 · 장르 탐색' : 'STEP 2 · BROWSE GENRES'}
             </span>
-            <h1 className="text-[32px] font-black tracking-tight text-zinc-900 dark:text-white leading-none font-display">
+            <h1 className="text-[32px] font-black tracking-tight text-foreground leading-none font-display">
               {lang === 'ko' ? '장르 선택' : 'Genres'}
             </h1>
           </div>
 
-          <div
+          <Badge
+            size="md"
             style={
               count > 0
                 ? {
                     backgroundColor: zoneColor,
                     color: isLime ? '#000000' : '#FFFFFF',
+                    borderColor: 'transparent',
                   }
                 : undefined
             }
-            className={`px-3.5 py-1.5 rounded-full text-xs font-black shadow-sm tracking-wide transition-all duration-300 ${
-              count > 0
-                ? ''
-                : 'bg-black/5 dark:bg-white/10 text-zinc-500 dark:text-zinc-400'
-            }`}
+            className="px-3.5 py-1.5 font-black shadow-sm tracking-wide transition-all duration-300"
           >
             {lang === 'ko' ? `${count} / 3 선택됨` : `${count} / 3 selected`}
-          </div>
+          </Badge>
         </div>
 
-        <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mt-2">
+        <p className="text-xs font-semibold text-muted-foreground mt-2">
           {lang === 'ko'
             ? '달릴 때 에너지를 북돋아 줄 좋아하는 장르를 최대 3개 선택하세요.'
             : 'Select up to 3 favorite genres that match your stride rhythm.'}
@@ -215,8 +216,10 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
             const isLastOdd = idx === CATEGORIES.length - 1 && CATEGORIES.length % 2 === 1;
 
             return (
-              <motion.div
+              <motion.button
                 key={cat.id}
+                type="button"
+                aria-pressed={isSelected}
                 animate={
                   isShaking
                     ? { x: [-6, 6, -4, 4, -2, 2, 0] }
@@ -224,12 +227,12 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
                 }
                 transition={{ duration: 0.3 }}
                 onClick={() => handleCardClick(cat.id)}
-                className={`relative h-20 p-4 rounded-[20px] flex items-center justify-between cursor-pointer select-none transition-all duration-150 shadow-sm border active:scale-[0.98] ${
+                className={`relative h-20 p-4 rounded-[20px] flex items-center justify-between text-left cursor-pointer select-none transition-all duration-150 shadow-sm border active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                   isLastOdd ? 'col-span-2' : ''
                 } ${
                   isSelected
-                    ? 'border-[#C4FF00] dark:border-[#C4FF00] ring-1 ring-[#C4FF00]/40 bg-zinc-100 dark:bg-zinc-900'
-                    : 'border-black/[0.08] dark:border-white/[0.08] bg-zinc-100/80 dark:bg-zinc-900/80 hover:border-black/20 dark:hover:border-white/20'
+                    ? 'border-[#4D7C0F] dark:border-[#C4FF00] ring-1 ring-[#4D7C0F]/30 dark:ring-[#C4FF00]/40 bg-card'
+                    : 'border-border bg-card/85 hover:border-foreground/20'
                 }`}
               >
                 {/* Left: Accent bar or Dot + Text info */}
@@ -239,10 +242,10 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
                     style={{ backgroundColor: cat.accentColor }}
                   />
                   <div className="min-w-0">
-                    <h3 className="text-[17px] font-black tracking-tight text-zinc-900 dark:text-white leading-tight font-display truncate">
+                    <span className="block text-[17px] font-black tracking-tight text-foreground leading-tight font-display truncate">
                       {cat.name[lang]}
-                    </h3>
-                    <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest block mt-0.5">
+                    </span>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mt-0.5">
                       {cat.sub}
                     </span>
                   </div>
@@ -258,7 +261,7 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
                 >
                   {isSelected && <Check className="w-3 h-3 stroke-[3.5]" />}
                 </div>
-              </motion.div>
+              </motion.button>
             );
           })}
         </div>
@@ -271,19 +274,19 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.98 }}
               transition={{ duration: 0.2 }}
-              className="p-3.5 rounded-[18px] bg-zinc-100/90 dark:bg-zinc-900/90 border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-between shadow-sm"
+              className="p-3.5 rounded-[20px] bg-card border border-border flex items-center justify-between gap-2 shadow-sm"
             >
-              <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#C4FF00]" />
-                <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+              <div className="flex items-center gap-2 min-w-0">
+                <Layers className="w-4 h-4 text-[#4D7C0F] dark:text-[#C4FF00] shrink-0" />
+                <span className="text-xs font-bold text-foreground/85 truncate">
                   {lang === 'ko' ? '장르별 수록 비율' : 'Tracks per Genre'}
                 </span>
               </div>
-              <span className="text-xs font-black text-zinc-900 dark:text-white bg-black/5 dark:bg-white/10 px-3 py-1 rounded-full border border-black/5 dark:border-white/10">
+              <Badge size="md" className="font-black shrink-0">
                 {lang === 'ko'
                   ? `장르당 약 ${songsPerGenre}곡씩 총 30곡`
                   : `~${songsPerGenre} tracks each (30 total)`}
-              </span>
+              </Badge>
             </motion.div>
           )}
         </AnimatePresence>
@@ -291,8 +294,10 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
 
       {/* Bottom CTA Capsule Button */}
       <footer className="mt-2 z-10">
-        <button
+        <Button
           type="button"
+          size="lg"
+          variant={count > 0 ? 'default' : 'secondary'}
           disabled={count === 0 || isGenerating}
           onClick={handleCreatePlaylist}
           style={
@@ -303,15 +308,11 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
                 }
               : undefined
           }
-          className={`w-full py-4 px-6 rounded-full font-black text-base transition-all flex items-center justify-center gap-2 shadow-sm ${
-            count > 0
-              ? 'active:scale-[0.98] cursor-pointer'
-              : 'bg-zinc-200 dark:bg-zinc-900 text-zinc-400 dark:text-zinc-600 cursor-not-allowed'
-          }`}
+          className="w-full font-black text-base"
         >
           {isGenerating ? (
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-full border-2 border-black border-t-transparent animate-spin" />
+              <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
               <span>{lang === 'ko' ? '30곡 맞춤 믹스 생성 중...' : 'Generating 30 Tracks...'}</span>
             </div>
           ) : (
@@ -321,7 +322,7 @@ export const CategoryScreen: React.FC<CategoryScreenProps> = ({
               <ArrowRight className="w-5 h-5 stroke-[2.5]" />
             </>
           )}
-        </button>
+        </Button>
       </footer>
     </div>
   );

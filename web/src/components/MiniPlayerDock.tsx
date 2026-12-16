@@ -101,7 +101,7 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
             onClick={onOpenPlaylist}
             aria-label={`${title} - ${artist}`}
             style={isPlaying ? { borderColor: `${songZoneColor}80`, borderWidth: '1.5px' } : undefined}
-            className="w-9 h-9 rounded-xl overflow-hidden shrink-0 bg-zinc-200/80 dark:bg-zinc-800 border border-transparent flex items-center justify-center relative shadow-xs cursor-pointer focus:outline-hidden transition-colors"
+            className="w-9 h-9 rounded-xl overflow-hidden shrink-0 bg-muted border border-transparent flex items-center justify-center relative shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
           >
             {currentSong.cover_url ? (
               <Image
@@ -112,7 +112,7 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
                 unoptimized
               />
             ) : (
-              <Music className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+              <Music className="w-4 h-4 text-muted-foreground" />
             )}
           </button>
 
@@ -120,19 +120,19 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
           <button
             type="button"
             onClick={onOpenPlaylist}
-            className="flex-1 min-w-0 text-left flex flex-col justify-center cursor-pointer select-none focus:outline-hidden"
+            className="flex-1 min-w-0 text-left flex flex-col justify-center cursor-pointer select-none rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <div className="text-[10px] font-semibold text-zinc-400 dark:text-zinc-400 truncate flex items-center gap-1">
+            <div className="text-[10px] font-semibold text-muted-foreground truncate flex items-center gap-1">
               <span>PULSE</span>
-              <span className="text-zinc-400 dark:text-zinc-500">→</span>
+              <span className="opacity-60">→</span>
               <span
-                className={`font-bold ${isLime ? 'text-[#3f6212] dark:text-[#C4FF00]' : ''}`}
+                className={`font-bold tabular-nums ${isLime ? 'text-[#4D7C0F] dark:text-[#C4FF00]' : ''}`}
                 style={!isLime ? { color: songZoneColor } : undefined}
               >
                 {songBpm} BPM
               </span>
             </div>
-            <div className="text-[13px] font-bold text-zinc-900 dark:text-white truncate leading-tight mt-0.5">
+            <div className="text-[13px] font-bold text-foreground truncate leading-tight mt-0.5">
               {title} · {artist}
             </div>
           </button>
@@ -151,10 +151,10 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
                     }
                   : undefined
               }
-              className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 isPlaying
-                  ? 'shadow-xs'
-                  : 'text-zinc-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10'
+                  ? 'shadow-sm'
+                  : 'text-foreground hover:bg-black/5 dark:hover:bg-white/10'
               }`}
             >
               {isPlaying ? (
@@ -169,7 +169,7 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
                 type="button"
                 onClick={onNext}
                 aria-label={lang === 'ko' ? '다음 곡' : 'Next track'}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-foreground hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <FastForward className="w-4 h-4 fill-current" />
               </button>
@@ -179,7 +179,7 @@ export const MiniPlayerDock: React.FC<MiniPlayerDockProps> = ({
               type="button"
               onClick={onClose}
               aria-label={lang === 'ko' ? '플레이어 닫기' : 'Close player'}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="w-3.5 h-3.5" />
             </button>

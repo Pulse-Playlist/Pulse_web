@@ -9,6 +9,7 @@ import {
 import {
   generatePlaylist,
   getBpmZoneColor,
+  getReadableZoneColor,
   getRecommendedSongs,
   getSongBpm,
 } from '../playlistGenerator';
@@ -58,12 +59,18 @@ test('getSizedCoverUrl resizes Apple mzstatic URLs and preserves others', () => 
   assert.equal(getSizedCoverUrl('/logos/logo-green.png', 200), '/logos/logo-green.png');
 });
 
-test('getBpmZoneColor matches zone boundaries', () => {
+test('getBpmZoneColor and getReadableZoneColor match zone boundaries and light-mode contrast', () => {
   assert.equal(getBpmZoneColor(120), '#C4FF00');
   assert.equal(getBpmZoneColor(130), '#C4FF00');
   assert.equal(getBpmZoneColor(131), '#3B82F6');
   assert.equal(getBpmZoneColor(160), '#3B82F6');
   assert.equal(getBpmZoneColor(161), '#FF4B4B');
+  assert.equal(getReadableZoneColor(120, false), '#4D7C0F');
+  assert.equal(getReadableZoneColor(120, true), '#C4FF00');
+  assert.equal(getReadableZoneColor(160, false), '#2563EB');
+  assert.equal(getReadableZoneColor(160, true), '#3B82F6');
+  assert.equal(getReadableZoneColor(170, false), '#DC2626');
+  assert.equal(getReadableZoneColor(170, true), '#FF4B4B');
 });
 
 test('artist matching matches identically with array and precomputed sets (including aliases & reverse cluster)', () => {

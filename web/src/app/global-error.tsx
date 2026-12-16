@@ -22,7 +22,7 @@ export default function GlobalError({
             <span className="inline-block text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#FF4B4B]/15 text-[#FF4B4B]">
               CRITICAL ERROR
             </span>
-            <h1 className="text-[21px] font-black tracking-tight text-white pt-1">
+            <h1 className="text-[22px] font-black tracking-tight text-white pt-1">
               앱을 불러올 수 없습니다
             </h1>
             <p className="text-[13px] text-zinc-400 leading-relaxed">

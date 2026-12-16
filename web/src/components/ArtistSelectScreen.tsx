@@ -22,6 +22,9 @@ import {
   getExpandedArtistSets,
 } from '@/lib/artistClusters';
 import { playPopSound, playSuccessFanfare } from '@/lib/soundEffects';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 
 interface ArtistSelectScreenProps {
   allSongs: Song[];
@@ -298,26 +301,27 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-4 select-none relative overflow-x-hidden pb-24">
+    <div className="flex flex-col gap-4 select-none relative overflow-x-clip pb-4">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 px-5 pt-3 pb-2.5 bg-white/80 dark:bg-black/80 backdrop-blur-2xl border-b border-black/5 dark:border-white/10">
+      <header className="sticky top-0 z-30 px-5 pt-3 pb-2.5 bg-background/85 backdrop-blur-2xl border-b border-border">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             {mode === 'edit' ? (
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="icon"
                 onClick={onBack}
                 aria-label={lang === 'ko' ? '이전' : 'Back'}
-                className="w-10 h-10 rounded-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border border-black/5 dark:border-white/10 flex items-center justify-center shadow-sm text-zinc-900 dark:text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
-              </button>
+              </Button>
             ) : (
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 shadow-sm">
-                <div className="relative w-5 h-5 rounded-full overflow-hidden border border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/90 border border-border shadow-sm">
+                <div className="relative w-5 h-5 rounded-full overflow-hidden border border-border">
                   <Image src={brandLogo} alt="PULSE" fill sizes="20px" className="object-cover" />
                 </div>
-                <span className="font-black tracking-widest text-xs uppercase font-display text-zinc-900 dark:text-white">
+                <span className="font-black tracking-widest text-xs uppercase font-display text-foreground">
                   PULSE
                 </span>
               </div>
@@ -327,27 +331,27 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
           {/* Quick Header CTA & Clear button */}
           <div className="flex items-center gap-2">
             {preferredArtists.length > 0 && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   playPopSound(false);
                   onClearArtists();
                 }}
-                className="px-2.5 py-1 rounded-full text-xs font-bold text-zinc-500 hover:text-rose-500 transition-colors flex items-center gap-1 cursor-pointer active:scale-95"
+                className="px-2.5 text-muted-foreground hover:text-rose-500"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{lang === 'ko' ? '초기화' : 'Clear'}</span>
-              </button>
+              </Button>
             )}
 
-            <button
+            <Button
               type="button"
+              variant={preferredArtists.length > 0 ? 'brand' : 'secondary'}
+              size="sm"
               onClick={handleConfirm}
-              className={`px-4 py-1.5 rounded-full text-xs font-black shadow-sm transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
-                preferredArtists.length > 0
-                  ? 'bg-[#C4FF00] hover:bg-[#B8F500] text-black'
-                  : 'bg-black/5 dark:bg-white/10 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
-              }`}
+              className="px-4 font-black"
             >
               {preferredArtists.length > 0 ? (
                 <>
@@ -359,26 +363,26 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
               ) : (
                 <span>{lang === 'ko' ? '완료' : 'Done'}</span>
               )}
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Large Title Row */}
         <div className="flex items-center justify-between mt-3">
           <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 block mb-0.5">
+            <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block mb-0.5">
               {lang === 'ko' ? 'TASTE PROFILE · 아티스트' : 'TASTE PROFILE · ARTISTS'}
             </span>
-            <h1 className="text-[32px] font-black tracking-tight text-zinc-900 dark:text-white leading-none font-display">
+            <h1 className="text-[32px] font-black tracking-tight text-foreground leading-none font-display">
               {lang === 'ko' ? '아티스트 선택' : 'Artists'}
             </h1>
           </div>
 
           {preferredArtists.length > 0 && (
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C4FF00]/15 border border-[#C4FF00]/40 text-[#00A344] dark:text-[#C4FF00] text-xs font-black shadow-sm">
+            <Badge variant="brandSoft" size="md" className="shadow-sm">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{preferredArtists.length}</span>
-            </div>
+            </Badge>
           )}
         </div>
       </header>
@@ -388,11 +392,11 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
         {/* NEW — Apple Music "Your Top Artists >" Numbered Portrait Cards Carousel */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-[18px] font-black tracking-tight text-zinc-900 dark:text-white flex items-center gap-1 font-display">
+            <h2 className="text-[18px] font-black tracking-tight text-foreground flex items-center gap-1 font-display">
               <span>{lang === 'ko' ? '추천 및 인기 아티스트' : 'Your Top Artists'}</span>
-              <ChevronRight className="w-4 h-4 text-zinc-400" />
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </h2>
-            <span className="text-[11px] font-bold text-zinc-400 dark:text-zinc-500">
+            <span className="text-[11px] font-bold text-muted-foreground">
               {lang === 'ko' ? '카드 터치로 선택' : 'Tap to pick'}
             </span>
           </div>
@@ -404,13 +408,15 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
               const trackCount = node.bpm130_180Count || node.trackCount;
 
               return (
-                <div
+                <button
                   key={node.name}
+                  type="button"
+                  aria-pressed={isSelected}
                   onClick={() => handleBubbleTap(node.name)}
-                  className={`w-[132px] h-[176px] rounded-[20px] overflow-hidden relative shrink-0 snap-start cursor-pointer group shadow-md border transition-all duration-150 active:scale-95 ${
+                  className={`w-[132px] h-[176px] rounded-[20px] overflow-hidden relative shrink-0 snap-start text-left cursor-pointer group shadow-md border transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                     isSelected
-                      ? 'border-[#C4FF00] ring-1 ring-[#C4FF00]/40'
-                      : 'border-black/5 dark:border-white/10'
+                      ? 'border-[#4D7C0F] dark:border-[#C4FF00] ring-1 ring-[#4D7C0F]/40 dark:ring-[#C4FF00]/40'
+                      : 'border-border'
                   }`}
                 >
                   {/* Full-bleed Artist Cover */}
@@ -432,7 +438,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
                   <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/10" />
 
                   {/* Top-Left Giant Rank Number */}
-                  <span className="absolute top-2 left-3 text-[28px] font-black leading-none text-white drop-shadow-md font-display select-none">
+                  <span className="absolute top-2 left-3 text-[28px] font-black leading-none text-white drop-shadow-md font-display tabular-nums select-none">
                     {index + 1}
                   </span>
 
@@ -448,11 +454,11 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
                     <span className="text-[12px] font-black text-white truncate w-full leading-tight font-display">
                       {displayName}
                     </span>
-                    <span className="text-[10px] font-semibold text-[#C4FF00] mt-0.5 tracking-tight truncate w-full">
+                    <span className="text-[10px] font-semibold text-[#C4FF00] mt-0.5 tracking-tight tabular-nums truncate w-full">
                       {trackCount} tracks
                     </span>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -460,25 +466,27 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
 
         {/* Section Divider: All Artists Search & Browse */}
         <div className="mb-3">
-          <h3 className="text-[16px] font-black tracking-tight text-zinc-900 dark:text-white mb-2 font-display">
+          <h3 className="text-[16px] font-black tracking-tight text-foreground mb-2 font-display">
             {lang === 'ko' ? '전체 아티스트 탐색' : 'Explore All Artists'}
           </h3>
 
           {/* Search Input */}
-          <div className="relative mb-2">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+          <div className="relative mb-2.5">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label={lang === 'ko' ? '아티스트 검색' : 'Search artists'}
               placeholder={lang === 'ko' ? '아티스트 검색 (한글 / 영문)' : 'Search artists'}
-              className="w-full pl-9 pr-9 py-2 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 text-xs font-bold text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#C4FF00]"
+              className="rounded-full pl-9 pr-10 bg-secondary/90 border-border text-xs"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                aria-label={lang === 'ko' ? '검색어 지우기' : 'Clear search'}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -502,21 +510,20 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
             ).map((tab) => {
               const active = activeTab === tab.id;
               return (
-                <button
+                <Button
                   key={tab.id}
                   type="button"
+                  variant={active ? 'brand' : 'pill'}
+                  size="pill"
+                  aria-pressed={active}
                   onClick={() => {
                     playPopSound();
                     setActiveTab(tab.id);
                   }}
-                  className={`px-3 py-1 rounded-full text-xs font-black shrink-0 transition-all cursor-pointer ${
-                    active
-                      ? 'bg-[#C4FF00] text-black shadow-sm'
-                      : 'bg-black/5 dark:bg-white/10 text-zinc-600 dark:text-zinc-400 border border-black/5 dark:border-white/10 hover:border-black/20 dark:hover:border-white/30'
-                  }`}
+                  className="h-8 px-3.5 text-xs"
                 >
                   {lang === 'ko' ? tab.ko : tab.en}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -534,6 +541,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
                 <motion.button
                   key={node.name}
                   type="button"
+                  aria-pressed={isSelected}
                   layout
                   initial={
                     spawnedParent
@@ -549,17 +557,17 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
                   }}
                   whileTap={{ scale: 0.92 }}
                   onClick={() => handleBubbleTap(node.name)}
-                  className="flex flex-col items-center text-center cursor-pointer group focus:outline-none"
+                  className="flex flex-col items-center text-center cursor-pointer group rounded-2xl p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {/* Circular Artist Avatar */}
                   <div className="relative w-20 h-20">
                     <div
                       className={`relative w-full h-full rounded-full overflow-hidden transition-all duration-150 bg-zinc-900 ${
                         isSelected
-                          ? 'ring-[3px] ring-[#C4FF00] shadow-md'
+                          ? 'ring-[3px] ring-[#4D7C0F] dark:ring-[#C4FF00] shadow-md'
                           : spawnedParent
                           ? 'ring-2 ring-zinc-300 dark:ring-zinc-600 shadow-sm'
-                          : 'shadow-sm border border-black/5 dark:border-white/10'
+                          : 'shadow-sm border border-border'
                       }`}
                     >
                       {node.coverUrl ? (
@@ -601,8 +609,8 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
                   <span
                     className={`mt-1.5 text-xs font-black leading-tight line-clamp-1 w-full transition-colors ${
                       isSelected
-                        ? 'text-zinc-900 dark:text-[#C4FF00]'
-                        : 'text-zinc-800 dark:text-zinc-100'
+                        ? 'text-[#4D7C0F] dark:text-[#C4FF00]'
+                        : 'text-foreground'
                     }`}
                   >
                     {displayName}

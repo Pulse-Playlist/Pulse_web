@@ -102,7 +102,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               onClick={() => handleTabClick(tab.id)}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
-              className="relative flex-1 h-full rounded-full flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer select-none"
+              className="relative flex-1 h-full rounded-full flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {active && (
                 <motion.div
@@ -123,8 +123,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                     active
                       ? isDark || !isLimeZone
                         ? ''
-                        : 'text-zinc-950 font-bold'
-                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+                        : 'text-foreground font-bold'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                   style={activeColorStyle}
                   strokeWidth={active ? 2.5 : 2}
@@ -134,8 +134,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                     active
                       ? isDark || !isLimeZone
                         ? ''
-                        : 'text-zinc-950 font-bold'
-                      : 'text-zinc-500 dark:text-zinc-400 font-medium'
+                        : 'text-foreground font-bold'
+                      : 'text-muted-foreground font-medium'
                   }`}
                   style={activeColorStyle}
                 >
@@ -143,7 +143,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                   {active && !isDark && (
                     <span
                       className="w-1 h-1 rounded-full shrink-0"
-                      style={{ backgroundColor: activeZoneColor }}
+                      style={{ backgroundColor: isLimeZone ? '#4D7C0F' : activeZoneColor }}
                     />
                   )}
                 </span>
