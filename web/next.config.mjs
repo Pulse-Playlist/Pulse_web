@@ -15,7 +15,7 @@ const SECURITY_HEADERS = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.mzstatic.com https://*.deezer.com https://cdnimg.melon.co.kr https://image.bugsm.co.kr",
       "media-src 'self' https://*.mzstatic.com https://*.apple.com",
-      "connect-src 'self' https://*.supabase.co https://api.music.apple.com https://*.apple.com https://*.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.firebaseio.com",
+      "connect-src 'self' https://api.music.apple.com https://*.apple.com https://*.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.firebaseio.com",
       "frame-src https://*.apple.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",

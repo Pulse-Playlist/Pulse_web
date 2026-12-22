@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { usePathname, useRouter } from 'next/navigation';
 import { Song, GenreTag, SongsResponse, AppLanguage, SavedPlaylist, getSongTitle, getSongKey } from '@/types/song';
 import { generatePlaylist, getRecommendedSongs, getSongBpm, getBpmZoneColor } from '@/lib/playlistGenerator';
-import { fetchAllSongsFromSupabase, getInstantCachedSongs } from '@/lib/supabaseSongs';
+import { fetchAllSongsFromFirestore, getInstantCachedSongs } from '@/lib/firestoreSongs';
 import { trackEvent, trackPageView } from '@/lib/analytics';
 import { MiniPlayerDock } from '@/components/MiniPlayerDock';
 import { BottomTabBar, AppStep } from '@/components/BottomTabBar';
@@ -462,7 +462,7 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
     async function loadSongs() {
       try {
         setIsLoadingSongs(true);
-        let songs = await fetchAllSongsFromSupabase((partial) => {
+        let songs = await fetchAllSongsFromFirestore((partial) => {
           if (partial.length > 0) {
             setAllSongs(partial);
           }
@@ -747,7 +747,7 @@ export function PulseProvider({ children }: { children: React.ReactNode }) {
         lang === 'ko' ? '음원 데이터베이스 연결 중입니다...' : 'Connecting to song database...',
         'info'
       );
-      songsPool = await fetchAllSongsFromSupabase();
+      songsPool = await fetchAllSongsFromFirestore();
       if (songsPool.length > 0) {
         setAllSongs(songsPool);
       }

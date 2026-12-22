@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { Song, SongsResponse } from '@/types/song';
-import { fetchAllSongsFromSupabase } from '@/lib/supabaseSongs';
+import { fetchAllSongsFromFirestore } from '@/lib/firestoreSongs';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,26 +46,19 @@ async function loadSongs(): Promise<Song[]> {
   }
 
   loadingSongsPromise = (async () => {
-    const localSongs = loadLocalSongs();
-    const localByKey = new Map<string, Song>();
-    for (const s of localSongs) {
-      if (s.normalized_key) {
-        localByKey.set(s.normalized_key, s);
-      }
-    }
-
     try {
-      const supabaseSongs = await fetchAllSongsFromSupabase(undefined, localByKey);
-      if (supabaseSongs.length >= 100) {
-        cachedServerSongs = supabaseSongs;
+      const firestoreSongs = await fetchAllSongsFromFirestore();
+      if (firestoreSongs.length >= 100) {
+        cachedServerSongs = firestoreSongs;
         cachedGzippedAll = null;
         cachedAt = Date.now();
-        return supabaseSongs;
+        return firestoreSongs;
       }
     } catch (err) {
-      console.warn('Supabase fetch fallback to local songs.json:', err);
+      console.warn('Firestore fetch fallback to local songs.json:', err);
     }
 
+    const localSongs = loadLocalSongs();
     if (localSongs.length > 0) {
       cachedServerSongs = localSongs;
       cachedGzippedAll = null;

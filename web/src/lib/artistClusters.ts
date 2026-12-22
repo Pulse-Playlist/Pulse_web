@@ -511,7 +511,7 @@ export function buildArtistCatalog(allSongs: Song[], targetBpm?: number): Map<st
   const map = new Map<string, ArtistNode>();
 
   // Pre-seed catalog from static metadata so ArtistSelectScreen renders instantaneously on Vercel
-  // even before the full 22,019-song Supabase dataset finishes streaming.
+  // even before the full 22,019-song Firestore dataset finishes streaming.
   const hasLiveSongs = allSongs.length > 0;
   for (const [artistKey, seedMeta] of Object.entries(SEED_ARTIST_METADATA)) {
     map.set(artistKey, {
