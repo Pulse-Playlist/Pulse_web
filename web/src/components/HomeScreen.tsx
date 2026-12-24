@@ -356,7 +356,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           {/* Crisp iOS Pill Filter Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 -mx-5 px-5">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
             {(
               [
                 { id: 'all', label: lang === 'ko' ? '전체' : 'All', dot: null },
@@ -390,11 +390,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {songColumns.length > 0 ? (
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 scrollbar-none -mx-5 px-5 py-0.5">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 scrollbar-none py-0.5">
             {songColumns.map((col, colIdx) => (
               <Card
                 key={colIdx}
-                className="w-[87%] shrink-0 snap-start p-2 rounded-[20px]"
+                className="w-[88%] shrink-0 snap-start p-2 rounded-[20px]"
               >
                 {col.map((song, rowIdx) => {
                   const songKey = getSongKey(song);
@@ -509,7 +509,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {filteredPlaylists.length > 0 ? (
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 scrollbar-none -mx-5 px-5 pb-1">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 scrollbar-none pb-1">
             {filteredPlaylists.map((pl) => {
               const cover = getPlaylistCoverUrl(pl.bpm);
               const isLiked = userLikedSet.has(pl.id);

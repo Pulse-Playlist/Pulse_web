@@ -374,7 +374,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
             </span>
           </div>
 
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 scrollbar-none -mx-5 px-5 pb-1">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 scrollbar-none pb-1">
             {topCarouselArtists.map((node, index) => {
               const isSelected = selectedSet.has(node.name);
               const displayName = lang === 'ko' ? node.nameKo : node.nameEn;
@@ -462,7 +462,7 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
           </div>
 
           {/* Genre Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-5 px-5">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {(
               [
                 { id: 'recommended', ko: '추천', en: 'For You' },

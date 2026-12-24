@@ -335,7 +335,7 @@ export const BpmScreen: React.FC<BpmScreenProps> = ({
         </Card>
 
         {/* Horizontal BPM Presets */}
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none -mx-5 px-5 py-0.5">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-0.5">
           {BPM_PRESETS.map((p) => {
             const isSelected = p.bpm === closestPresetBpm;
             return (
