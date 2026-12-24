@@ -3,13 +3,16 @@ import fs from 'fs';
 import path from 'path';
 import { SavedPlaylist, Song, GenreTag } from '@/types/song';
 import { getSongBpm } from '@/lib/playlistGenerator';
+import { fetchTopSongsFromFirestore } from '@/lib/firestoreSongs';
 import {
-  getSupabaseConfig,
-  getSupabaseHeaders,
-  normalizeSupabaseSongRow,
-} from '@/lib/supabaseSongs';
+  incrementFirestorePlaylistLikes,
+  listFirestorePlaylists,
+  saveFirestorePlaylist,
+} from '@/lib/firestorePlaylists';
 
 let memoryPlaylistsCache: SavedPlaylist[] | null = null;
+let memoryPlaylistsFetchedAt = 0;
+const PLAYLIST_CACHE_TTL_MS = 30_000;
 
 const VALID_GENRES = new Set<GenreTag>(['band', 'kpop', 'rock', 'hiphop', 'edm', 'pop', 'jpop']);
 const TRUSTED_MEDIA_HOST_RE = /(?:^|\.)(?:mzstatic\.com|deezer\.com|apple\.com)$/i;
@@ -131,22 +134,11 @@ async function loadStarterSongsPool(): Promise<Song[]> {
   const local = loadSongsFromLocal();
   if (local.length > 0) return local;
 
-  // On Vercel where songs.json is gitignored, fetch top popular songs from Supabase for starter playlists
+  // On Vercel where songs.json is gitignored, read top-popularity chunk_000 (1 Firestore read)
   try {
-    const { url, key } = getSupabaseConfig();
-    const headers = getSupabaseHeaders(key);
-    const res = await fetch(
-      `${url}/rest/v1/songs?select=id,title,artist,normalized_key,album,cover_url,duration_sec,genre_tag,raw_bpm,running_bpm,running_score,preview_url,itunes_track_id,source&order=running_score.desc.nullslast&limit=2000`,
-      { headers, cache: 'no-store' }
-    );
-    if (res.ok) {
-      const rows = await res.json();
-      if (Array.isArray(rows)) {
-        return (rows as Song[]).map((r) => normalizeSupabaseSongRow(r));
-      }
-    }
+    return await fetchTopSongsFromFirestore();
   } catch (err) {
-    console.warn('Could not fetch starter songs from Supabase:', err);
+    console.warn('Could not fetch starter songs from Firestore:', err);
   }
   return [];
 }
@@ -226,11 +218,25 @@ function generateStarterPlaylists(allSongs: Song[]): SavedPlaylist[] {
   ];
 }
 
-async function readPlaylists(): Promise<SavedPlaylist[]> {
-  if (memoryPlaylistsCache && memoryPlaylistsCache.some((p) => p.songs && p.songs.length > 0)) {
+async function readPlaylists(bypassCache = false): Promise<SavedPlaylist[]> {
+  if (
+    !bypassCache &&
+    memoryPlaylistsCache &&
+    Date.now() - memoryPlaylistsFetchedAt < PLAYLIST_CACHE_TTL_MS &&
+    memoryPlaylistsCache.some((p) => p.songs && p.songs.length > 0)
+  ) {
     return memoryPlaylistsCache;
   }
 
+  // Primary: Firestore `community_playlists`
+  const remote = await listFirestorePlaylists(MAX_STORED_PLAYLISTS);
+  if (remote && remote.length > 0) {
+    memoryPlaylistsCache = remote;
+    memoryPlaylistsFetchedAt = Date.now();
+    return remote;
+  }
+
+  // Fallback: local /tmp or bundled playlists.json
   const { candidates } = getPlaylistsFilePaths();
   for (const p of candidates) {
     try {
@@ -243,6 +249,7 @@ async function readPlaylists(): Promise<SavedPlaylist[]> {
           parsed.some((pl: SavedPlaylist) => Array.isArray(pl.songs) && pl.songs.length > 0)
         ) {
           memoryPlaylistsCache = parsed as SavedPlaylist[];
+          memoryPlaylistsFetchedAt = Date.now();
           return memoryPlaylistsCache;
         }
       }
@@ -251,16 +258,17 @@ async function readPlaylists(): Promise<SavedPlaylist[]> {
     }
   }
 
-  // Generate starters if file does not exist or empty
+  // Generate starters if nothing exists yet
   const songs = await loadStarterSongsPool();
   const starters = generateStarterPlaylists(songs);
-  writePlaylists(starters);
+  writeLocalPlaylists(starters);
   return starters;
 }
 
-function writePlaylists(playlists: SavedPlaylist[]): void {
+function writeLocalPlaylists(playlists: SavedPlaylist[]): void {
   const capped = playlists.slice(0, MAX_STORED_PLAYLISTS);
   memoryPlaylistsCache = capped;
+  memoryPlaylistsFetchedAt = Date.now();
 
   const { primary } = getPlaylistsFilePaths();
   try {
@@ -362,9 +370,15 @@ export async function POST(request: NextRequest) {
       createdAt: new Date().toISOString(),
     };
 
-    const currentPlaylists = await readPlaylists();
+    const currentPlaylists = await readPlaylists(true);
     const updatedPlaylists = [newPlaylist, ...currentPlaylists].slice(0, MAX_STORED_PLAYLISTS);
-    writePlaylists(updatedPlaylists);
+    writeLocalPlaylists(updatedPlaylists);
+
+    try {
+      await saveFirestorePlaylist(newPlaylist);
+    } catch (fsErr) {
+      console.warn('Firestore playlist write failed (kept local cache):', fsErr);
+    }
 
     return NextResponse.json({
       playlist: newPlaylist,
@@ -390,8 +404,29 @@ export async function PATCH(request: NextRequest) {
     }
     const { id } = body;
 
-    if (!id || typeof id !== 'string' || id.length > 64) {
+    if (!id || typeof id !== 'string' || id.length > 64 || !/^[A-Za-z0-9_-]+$/.test(id)) {
       return NextResponse.json({ error: 'Valid playlist id is required' }, { status: 400 });
+    }
+
+    // Try atomic Firestore increment first when Service Account is configured
+    let remoteLikes: number | null = null;
+    try {
+      remoteLikes = await incrementFirestorePlaylistLikes(id);
+    } catch (fsErr) {
+      console.warn('Firestore atomic like increment failed:', fsErr);
+    }
+
+    if (remoteLikes !== null && remoteLikes >= 0) {
+      if (memoryPlaylistsCache) {
+        memoryPlaylistsCache = memoryPlaylistsCache.map((p) =>
+          p.id === id ? { ...p, likes: remoteLikes } : p
+        );
+      }
+      return NextResponse.json({
+        success: true,
+        id,
+        likes: remoteLikes,
+      });
     }
 
     const playlists = await readPlaylists();
@@ -411,7 +446,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Playlist not found' }, { status: 404 });
     }
 
-    writePlaylists(updated);
+    writeLocalPlaylists(updated);
 
     return NextResponse.json({
       success: true,

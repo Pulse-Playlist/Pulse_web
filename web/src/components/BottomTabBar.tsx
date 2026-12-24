@@ -70,6 +70,13 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   activeZoneColor = '#C4FF00',
 }) => {
   const isLimeZone = activeZoneColor === '#C4FF00';
+  const activeTint = isDark
+    ? activeZoneColor
+    : isLimeZone
+    ? '#4D7C0F'
+    : activeZoneColor === '#3B82F6'
+    ? '#2563EB'
+    : '#DC2626';
 
   const handleTabClick = (tabId: AppStep) => {
     playPopSound(true);
@@ -79,21 +86,13 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   return (
     <nav
       aria-label="Bottom Navigation"
-      className="fixed bottom-3 inset-x-0 z-50 flex justify-center pointer-events-none px-4"
+      className="fixed bottom-3.5 inset-x-0 z-50 flex justify-center pointer-events-none px-4"
     >
-      <div className="pointer-events-auto w-full max-w-[390px] h-[56px] p-1 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.12] shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_10px_34px_rgba(0,0,0,0.55)] flex items-center justify-between">
+      <div className="pointer-events-auto liquid-glass w-full max-w-[396px] h-[60px] p-1.5 rounded-full flex items-center justify-between">
         {TABS.map((tab) => {
           const active = tab.isActive(activeStep);
           const Icon = tab.icon;
           const label = lang === 'ko' ? tab.labelKo : tab.labelEn;
-
-          const activeColorStyle = active
-            ? isDark
-              ? { color: activeZoneColor }
-              : !isLimeZone
-              ? { color: activeZoneColor }
-              : undefined
-            : undefined;
 
           return (
             <button
@@ -102,50 +101,36 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               onClick={() => handleTabClick(tab.id)}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
-              className="relative flex-1 h-full rounded-full flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer select-none"
+              className="relative flex-1 h-full rounded-full flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {active && (
                 <motion.div
                   layoutId="apple-tab-pill"
-                  className="absolute inset-0 rounded-full bg-black/[0.08] dark:bg-white/[0.14] shadow-inner"
+                  className="absolute inset-0 rounded-full bg-black/[0.06] dark:bg-white/[0.13] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
                   transition={{
                     type: 'spring',
-                    stiffness: 420,
-                    damping: 32,
-                    mass: 0.8,
+                    stiffness: 440,
+                    damping: 34,
+                    mass: 0.75,
                   }}
                 />
               )}
 
               <div className="relative z-10 flex flex-col items-center justify-center">
                 <Icon
-                  className={`w-[18px] h-[18px] transition-colors duration-150 ${
-                    active
-                      ? isDark || !isLimeZone
-                        ? ''
-                        : 'text-zinc-950 font-bold'
-                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+                  className={`w-[19px] h-[19px] transition-colors duration-150 ${
+                    active ? '' : 'text-muted-foreground'
                   }`}
-                  style={activeColorStyle}
-                  strokeWidth={active ? 2.5 : 2}
+                  style={active ? { color: activeTint } : undefined}
+                  strokeWidth={active ? 2.3 : 1.85}
                 />
                 <span
-                  className={`text-[10px] font-semibold tracking-tight leading-none mt-0.5 flex items-center gap-0.5 transition-colors duration-150 ${
-                    active
-                      ? isDark || !isLimeZone
-                        ? ''
-                        : 'text-zinc-950 font-bold'
-                      : 'text-zinc-500 dark:text-zinc-400 font-medium'
+                  className={`text-[10px] tracking-[-0.01em] leading-none mt-1 transition-colors duration-150 ${
+                    active ? 'font-semibold' : 'font-medium text-muted-foreground'
                   }`}
-                  style={activeColorStyle}
+                  style={active ? { color: activeTint } : undefined}
                 >
                   {label}
-                  {active && !isDark && (
-                    <span
-                      className="w-1 h-1 rounded-full shrink-0"
-                      style={{ backgroundColor: activeZoneColor }}
-                    />
-                  )}
                 </span>
               </div>
             </button>

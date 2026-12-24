@@ -3,18 +3,18 @@
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import {
-  Star,
   Play,
   Pause,
-  Plus,
   ChevronRight,
-  MoreHorizontal,
   Heart,
-  ArrowRight,
   Music2,
   Sparkles,
+  Activity,
+  ArrowUpRight,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { playTapKick, playPopSound } from '@/lib/soundEffects';
 import {
   AppLanguage,
@@ -51,26 +51,23 @@ type BpmFilter = 'all' | 'under130' | '131to160' | 'over161';
 function getBpmZoneStyle(bpm: number) {
   if (bpm <= 130) {
     return {
-      bg: 'bg-[#C4FF00]/15',
-      text: 'text-[#4d7c0f] dark:text-[#C4FF00]',
-      border: 'border-[#C4FF00]/30',
+      softBg: 'bg-[#C4FF00]/18 dark:bg-[#C4FF00]/14',
+      text: 'text-[#3F6212] dark:text-[#C4FF00]',
       badgeBg: 'bg-[#C4FF00] text-black',
       accent: '#C4FF00',
     };
   }
   if (bpm <= 160) {
     return {
-      bg: 'bg-[#3B82F6]/15',
-      text: 'text-blue-600 dark:text-[#3B82F6]',
-      border: 'border-[#3B82F6]/30',
+      softBg: 'bg-[#3B82F6]/12 dark:bg-[#3B82F6]/16',
+      text: 'text-[#2563EB] dark:text-[#60A5FA]',
       badgeBg: 'bg-[#3B82F6] text-white',
       accent: '#3B82F6',
     };
   }
   return {
-    bg: 'bg-[#FF4B4B]/15',
-    text: 'text-red-600 dark:text-[#FF4B4B]',
-    border: 'border-[#FF4B4B]/30',
+    softBg: 'bg-[#FF4B4B]/12 dark:bg-[#FF4B4B]/16',
+    text: 'text-[#DC2626] dark:text-[#FF6B6B]',
     badgeBg: 'bg-[#FF4B4B] text-white',
     accent: '#FF4B4B',
   };
@@ -97,7 +94,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [activeFilter, setActiveFilter] = useState<BpmFilter>('all');
   const [userLikedSet, setUserLikedSet] = useState<Set<string>>(new Set());
 
-  // Formatted date caption for Apple HIG header (e.g. "SATURDAY, NOV 7" or "11월 7일 토요일")
   const todayDateStr = useMemo(() => {
     try {
       return new Date()
@@ -127,7 +123,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     onLikePlaylist?.(id);
   };
 
-  // Filtered community playlists based on BPM filter
   const filteredPlaylists = useMemo(() => {
     return communityPlaylists.filter((pl) => {
       if (activeFilter === 'under130') return pl.bpm <= 130;
@@ -137,7 +132,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     });
   }, [communityPlaylists, activeFilter]);
 
-    // Pool of tracks for the 4-row track grid (Section 2) — Single-pass O(N) top-16 selection
+  // Single-pass O(N) top-16 selection
   const songsPool = useMemo(() => {
     let source: Song[] = [];
     if (allSongs && allSongs.length > 0) {
@@ -193,7 +188,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return topK.map((item) => item.song);
   }, [allSongs, communityPlaylists, activeFilter, preferredArtists]);
 
-  // Group into columns of 4 for the 4-row grid
   const songColumns = useMemo(() => {
     const cols: Song[][] = [];
     for (let i = 0; i < songsPool.length; i += 4) {
@@ -203,296 +197,229 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   }, [songsPool]);
 
   return (
-    <div className="flex flex-col min-h-dvh select-none pb-24 px-5 pt-3 space-y-7">
-      {/* ========================================================
-          Apple HIG Large Title Header Bar
-          ======================================================== */}
-      <header className="pt-2 pb-1 flex items-end justify-between">
+    <div className="flex flex-col select-none px-5 pt-4 pb-6 space-y-7">
+      {/* Apple HIG Large Title Navigation Header */}
+      <header className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-black tracking-wider uppercase text-zinc-400 dark:text-zinc-500 mb-0.5">
+          <p className="text-[11px] font-semibold tracking-[0.04em] uppercase text-muted-foreground mb-1">
             {todayDateStr}
           </p>
-          <h1 className="text-[34px] font-black tracking-tight leading-none text-zinc-900 dark:text-white font-display">
+          <h1 className="text-[34px] font-bold tracking-[-0.025em] leading-none text-foreground font-display">
             {lang === 'ko' ? '홈' : 'Home'}
           </h1>
         </div>
 
-        {/* Circular Apple HIG glass avatar/control buttons */}
-        <div className="flex items-center gap-2">
-          {/* Language Toggle circular glass button */}
-          <button
+        <div className="flex items-center gap-2 pb-0.5">
+          <Button
             type="button"
+            variant="glass"
+            size="icon"
             onClick={() => {
               playPopSound();
               onToggleLang();
             }}
-            className="w-9 h-9 rounded-full bg-zinc-200/75 dark:bg-zinc-800/85 backdrop-blur-md border border-black/5 dark:border-white/10 text-[11px] font-black text-zinc-800 dark:text-[#C4FF00] flex items-center justify-center cursor-pointer active:scale-95 transition-transform shadow-xs"
+            className="text-[12px] font-semibold text-foreground"
             aria-label="언어 전환 / Language toggle"
             title="한국어 / English"
           >
             {lang === 'ko' ? 'EN' : 'KO'}
-          </button>
+          </Button>
 
-          {/* ThemeToggle inside matching glass circle */}
-          <div className="w-9 h-9 rounded-full bg-zinc-200/75 dark:bg-zinc-800/85 backdrop-blur-md border border-black/5 dark:border-white/10 flex items-center justify-center shadow-xs">
-            <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
-          </div>
+          <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
 
-          {/* Circular Profile/Artist Bubble badge */}
           {onOpenArtistSelect && (
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="icon"
               onClick={() => {
                 playPopSound(true);
                 onOpenArtistSelect();
               }}
-              className="w-9 h-9 rounded-full bg-zinc-200/75 dark:bg-zinc-800/85 backdrop-blur-md border border-black/5 dark:border-white/10 flex items-center justify-center cursor-pointer active:scale-95 transition-transform shadow-xs relative"
               aria-label="최애 아티스트 취향 설정"
               title={lang === 'ko' ? '최애 아티스트 취향 설정' : 'Artist Taste Profile'}
             >
               {preferredArtistsCount > 0 ? (
-                <span className="text-[11px] font-black text-zinc-900 dark:text-[#C4FF00]">
+                <span className="text-[12px] font-bold tabular-nums text-[#3F6212] dark:text-[#C4FF00]">
                   {preferredArtistsCount}
                 </span>
               ) : (
-                <Sparkles className="w-4 h-4 text-zinc-700 dark:text-[#C4FF00]" />
+                <Sparkles className="w-4 h-4 text-[#3F6212] dark:text-[#C4FF00]" />
               )}
-            </button>
+            </Button>
           )}
         </div>
       </header>
 
-      {/* ========================================================
-          Section 1: Top Picks for You (Fixed 2-Column Side-by-Side Grid, No Horizontal Scroll)
-          ======================================================== */}
+      {/* Section 1: Apple Music Editorial Feature Cards (2-Column Grid) */}
       <section className="space-y-3">
-        <h2 className="text-[21px] font-black tracking-tight text-zinc-900 dark:text-white">
+        <h2 className="text-[22px] font-bold tracking-[-0.02em] text-foreground font-display">
           {lang === 'ko' ? '맞춤 추천' : 'Top Picks for You'}
         </h2>
 
         <div className="grid grid-cols-2 gap-3">
-          {/* Card 1 — Primary "Create Cadence Mix" Card */}
-          <div
+          {/* Card 1 — Create Cadence Mix (Apple Fitness+ luminous lime ambient card) */}
+          <button
+            type="button"
             onClick={() => {
               playTapKick(1);
               onStart();
             }}
-            className="w-full rounded-[20px] p-3 flex flex-col justify-between bg-[#161618] dark:bg-[#141416] text-white shadow-md border border-black/5 dark:border-white/10 cursor-pointer group relative overflow-hidden active:scale-[0.98] transition-transform"
+            className="relative aspect-[4/4.85] w-full rounded-[22px] overflow-hidden text-left p-4 flex flex-col justify-between cursor-pointer group active:scale-[0.97] transition-transform shadow-[0_8px_28px_rgba(0,0,0,0.12)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            style={{
+              background:
+                'radial-gradient(120% 90% at 80% 10%, rgba(196, 255, 0, 0.34) 0%, rgba(34, 68, 14, 0.92) 48%, #0E170B 100%)',
+            }}
           >
-            {/* Top inner square artwork box */}
-            <div className="w-full aspect-square rounded-[14px] bg-zinc-900 border border-white/[0.07] flex flex-col items-center justify-center relative overflow-hidden shadow-inner">
-              <Star className="w-12 h-12 text-[#C4FF00] fill-[#C4FF00] group-hover:scale-[1.03] transition-transform duration-200" />
+            {/* Subtle Apple Fitness concentric pace rings */}
+            <div className="absolute -right-8 -top-8 w-36 h-36 rounded-full border border-[#C4FF00]/20 pointer-events-none group-hover:scale-105 transition-transform duration-500" />
+            <div className="absolute -right-2 -top-2 w-24 h-24 rounded-full border border-[#C4FF00]/25 pointer-events-none group-hover:scale-110 transition-transform duration-500" />
 
-              <div className="absolute bottom-2 left-2">
-                <span className="bg-white/10 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10">
-                  160 BPM
-                </span>
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="w-9 h-9 rounded-[12px] bg-[#C4FF00] text-black flex items-center justify-center shadow-sm">
+                <Activity className="w-5 h-5 stroke-[2.4]" />
               </div>
-
-              {/* + Create overlay on hover */}
-              <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10">
-                <span className="px-3 py-1 rounded-full bg-[#C4FF00] text-black font-black text-xs shadow-md flex items-center gap-1 scale-95 group-hover:scale-100 transition-transform">
-                  <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                  {lang === 'ko' ? '만들기' : 'Create'}
-                </span>
-              </div>
+              <span className="w-7 h-7 rounded-full bg-white/12 backdrop-blur-md flex items-center justify-center text-white/90 group-hover:bg-[#C4FF00] group-hover:text-black transition-colors">
+                <ArrowUpRight className="w-4 h-4" />
+              </span>
             </div>
 
-            {/* Bottom editorial caption inside the dark card */}
-            <div className="pt-2.5">
-              <p className="text-[10px] font-semibold text-zinc-400">
-                {lang === 'ko' ? '맞춤 러닝 케이던스' : 'Made for Your Pace'}
-              </p>
-              <div className="text-[14px] font-black text-white leading-snug mt-0.5 flex items-center justify-between gap-1">
-                <span className="truncate">{lang === 'ko' ? '러닝 플리 만들기' : 'Create Cadence Mix'}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#C4FF00] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            <div className="relative z-10 space-y-1">
+              <span className="inline-block text-[10px] font-semibold tracking-[0.04em] uppercase text-[#D9FF66]">
+                {lang === 'ko' ? '케이던스 빌더' : 'CADENCE MIX'}
+              </span>
+              <div className="text-[17px] font-bold tracking-[-0.02em] text-white leading-snug font-display">
+                {lang === 'ko' ? '러닝 플리 만들기' : 'Create Cadence Mix'}
               </div>
-              <p className="text-[11px] text-zinc-400 line-clamp-2 mt-0.5 leading-snug">
+              <p className="text-[11.5px] font-medium text-white/70 leading-snug line-clamp-2 tabular-nums">
                 {lang === 'ko'
-                  ? `${totalSongsCount.toLocaleString()}곡 중 내 보폭에 맞는 30곡 생성`
-                  : `Sync 30 tracks from ${totalSongsCount.toLocaleString()} songs.`}
+                  ? `${totalSongsCount.toLocaleString()}곡 중 내 보폭 30곡`
+                  : `30 tracks from ${totalSongsCount.toLocaleString()} songs`}
               </p>
             </div>
-          </div>
+          </button>
 
-          {/* Card 2 — "Artist Taste Selection" Fixed Side-by-Side Card */}
-          <div
+          {/* Card 2 — Artist Taste Profile (Apple Music vivid cobalt/indigo ambient card) */}
+          <button
+            type="button"
             onClick={() => {
               playPopSound(true);
               onOpenArtistSelect?.();
             }}
-            className="w-full rounded-[20px] p-3 flex flex-col justify-between bg-[#161618] dark:bg-[#141416] text-white shadow-md border border-black/5 dark:border-white/10 cursor-pointer group relative overflow-hidden active:scale-[0.98] transition-transform"
+            className="relative aspect-[4/4.85] w-full rounded-[22px] overflow-hidden text-left p-4 flex flex-col justify-between cursor-pointer group active:scale-[0.97] transition-transform shadow-[0_8px_28px_rgba(0,0,0,0.12)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            style={{
+              background:
+                'radial-gradient(120% 90% at 85% 12%, rgba(99, 102, 241, 0.45) 0%, rgba(30, 41, 96, 0.94) 50%, #0D1021 100%)',
+            }}
           >
-            {/* Inner square graphic box */}
-            <div className="w-full aspect-square rounded-[14px] bg-gradient-to-br from-zinc-800 to-zinc-950 border border-white/[0.07] flex flex-col items-center justify-center relative overflow-hidden shadow-inner">
-              {/* Minimal concentric rings / geometric accent */}
-              <div className="absolute w-24 h-24 rounded-full border border-white/5 pointer-events-none" />
-              <div className="absolute w-16 h-16 rounded-full border border-white/10 pointer-events-none" />
+            <div className="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-sky-400/15 blur-2xl pointer-events-none" />
+            <div className="absolute -right-8 -top-8 w-36 h-36 rounded-full border border-white/10 pointer-events-none group-hover:scale-105 transition-transform duration-500" />
 
-              <div className="relative z-10 flex flex-col items-center gap-1.5">
-                <div className="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-hover:scale-[1.03] transition-transform duration-200">
-                  <Sparkles className="w-5 h-5 text-[#C4FF00]" />
-                </div>
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="w-9 h-9 rounded-[12px] bg-white/15 backdrop-blur-md border border-white/15 text-white flex items-center justify-center">
+                <Sparkles className="w-[18px] h-[18px] text-sky-300" />
               </div>
-
-              <div className="absolute bottom-2 left-2">
-                <span className="bg-white/10 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10">
-                  {preferredArtistsCount > 0 ? `${preferredArtistsCount} ARTISTS` : 'TASTE PROFILE'}
-                </span>
-              </div>
+              <span className="px-2.5 py-1 rounded-full bg-white/12 backdrop-blur-md text-[10px] font-semibold tabular-nums text-white/90">
+                {preferredArtistsCount > 0 ? `${preferredArtistsCount}` : 'PICK'}
+              </span>
             </div>
 
-            {/* Bottom text */}
-            <div className="pt-2.5">
-              <p className="text-[10px] font-semibold text-[#C4FF00]">
-                {lang === 'ko' ? '취향 아티스트' : 'Taste Profile'}
-              </p>
-              <div className="text-[14px] font-black text-white leading-snug mt-0.5 flex items-center justify-between gap-1">
-                <span className="truncate">{lang === 'ko' ? '최애 아티스트 고르기' : 'Pick Favorite Artists'}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#C4FF00] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            <div className="relative z-10 space-y-1">
+              <span className="inline-block text-[10px] font-semibold tracking-[0.04em] uppercase text-sky-300">
+                {lang === 'ko' ? '취향 프로필' : 'TASTE PROFILE'}
+              </span>
+              <div className="text-[17px] font-bold tracking-[-0.02em] text-white leading-snug font-display">
+                {lang === 'ko' ? '최애 아티스트 고르기' : 'Favorite Artists'}
               </div>
-              <p className="text-[11px] text-zinc-400 line-clamp-2 mt-0.5 leading-snug">
+              <p className="text-[11.5px] font-medium text-white/70 leading-snug line-clamp-2 tabular-nums">
                 {preferredArtistsCount > 0
                   ? lang === 'ko'
-                    ? `${preferredArtistsCount}팀의 최애 아티스트 취향 반영 중`
+                    ? `${preferredArtistsCount}팀의 취향이 반영 중`
                     : `${preferredArtistsCount} favorite artists active`
                   : lang === 'ko'
-                  ? '좋아하는 아티스트를 골라 플리에 반영'
-                  : 'Pick artists to personalize your mix'}
+                  ? '좋아하는 아티스트로 믹스 개인화'
+                  : 'Personalize your running mix'}
               </p>
             </div>
-          </div>
+          </button>
         </div>
       </section>
 
-      {/* ========================================================
-          Section 2: ☆ Favourite Cadence Hits > — Apple Music 4-Row Horizontal Track Grid
-          ======================================================== */}
+      {/* Section 2: Favourite Cadence Hits — Apple Music 4-Row Horizontal Grouped Track Grid */}
       <section className="space-y-3">
-        <div className="flex flex-col gap-2.5">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Star className="w-4 h-4 text-[#C4FF00] fill-[#C4FF00]" />
-              <h2 className="text-[20px] font-black tracking-tight text-zinc-900 dark:text-white">
-                {lang === 'ko' ? '인기 러닝 케이던스 트랙' : 'Favourite Cadence Hits'}
-              </h2>
-              <ChevronRight className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
-            </div>
+            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-foreground font-display flex items-center gap-1">
+              <span>{lang === 'ko' ? '인기 러닝 트랙' : 'Cadence Hits'}</span>
+              <ChevronRight className="w-5 h-5 text-muted-foreground/70" />
+            </h2>
           </div>
 
-          {/* Compact BPM Zone filter pills with Apple HIG colored dots */}
+          {/* Crisp iOS Pill Filter Strip */}
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                playPopSound();
-                setActiveFilter('all');
-              }}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer ${
-                activeFilter === 'all'
-                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-black shadow-xs'
-                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-              }`}
-            >
-              {lang === 'ko' ? '전체' : 'All'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playPopSound();
-                setActiveFilter('under130');
-              }}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer flex items-center ${
-                activeFilter === 'under130'
-                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-black shadow-xs'
-                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-[#C4FF00] inline-block mr-1.5 shrink-0" />
-              ~130 BPM
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playPopSound();
-                setActiveFilter('131to160');
-              }}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer flex items-center ${
-                activeFilter === '131to160'
-                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-black shadow-xs'
-                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-[#3B82F6] inline-block mr-1.5 shrink-0" />
-              131~160 BPM
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playPopSound();
-                setActiveFilter('over161');
-              }}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all cursor-pointer flex items-center ${
-                activeFilter === 'over161'
-                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-black shadow-xs'
-                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-[#FF4B4B] inline-block mr-1.5 shrink-0" />
-              161+ BPM
-            </button>
+            {(
+              [
+                { id: 'all', label: lang === 'ko' ? '전체' : 'All', dot: null },
+                { id: 'under130', label: '~130 BPM', dot: '#84CC16' },
+                { id: '131to160', label: '131~160 BPM', dot: '#3B82F6' },
+                { id: 'over161', label: '161+ BPM', dot: '#FF4B4B' },
+              ] as { id: BpmFilter; label: string; dot: string | null }[]
+            ).map((f) => (
+              <Button
+                key={f.id}
+                type="button"
+                variant={activeFilter === f.id ? 'pillActive' : 'pill'}
+                size="pill"
+                aria-pressed={activeFilter === f.id}
+                onClick={() => {
+                  playPopSound();
+                  setActiveFilter(f.id);
+                }}
+                className="gap-1.5"
+              >
+                {f.dot && (
+                  <span
+                    className="w-2 h-2 rounded-full inline-block shrink-0"
+                    style={{ backgroundColor: f.dot }}
+                  />
+                )}
+                <span>{f.label}</span>
+              </Button>
+            ))}
           </div>
         </div>
 
-        {/* 4-Row Horizontal Scroll-Snap Track Grid */}
         {songColumns.length > 0 ? (
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-5 scrollbar-none -mx-5 px-5 py-1">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 scrollbar-none py-0.5">
             {songColumns.map((col, colIdx) => (
-              <div
+              <Card
                 key={colIdx}
-                className="w-[86%] shrink-0 snap-start flex flex-col"
+                className="w-[88%] shrink-0 snap-start p-2 rounded-[20px]"
               >
                 {col.map((song, rowIdx) => {
                   const songKey = getSongKey(song);
                   const bpm = getSongBpm(song) || 150;
                   const zoneStyle = getBpmZoneStyle(bpm);
-                  const isStarred =
-                    (preferredArtists &&
-                      preferredArtists.some((pa) =>
-                        song.artist?.toLowerCase().includes(pa.toLowerCase())
-                      )) ||
-                    (song.popularity_score || 0) > 70;
                   const isCurrentTrack =
                     !!currentPlayingSong && getSongKey(currentPlayingSong) === songKey;
                   const isPlaying = isCurrentTrack && isPlayingAudio;
 
                   return (
-                    <div
+                    <button
                       key={songKey || `${colIdx}-${rowIdx}`}
+                      type="button"
                       onClick={() => {
                         playPopSound();
                         onSelectSongPreview?.(song);
                       }}
-                      className={`flex items-center gap-3 py-2 border-b border-zinc-200/70 dark:border-zinc-800/70 last:border-b-0 group cursor-pointer rounded-xl px-1.5 transition-colors ${
+                      className={`w-full text-left flex items-center gap-3 p-2 rounded-[14px] group cursor-pointer transition-colors relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         isCurrentTrack
-                          ? `${zoneStyle.bg} border-transparent`
-                          : 'hover:bg-black/5 dark:hover:bg-white/5 active:bg-black/5 dark:active:bg-white/5'
+                          ? zoneStyle.softBg
+                          : 'hover:bg-black/[0.035] dark:hover:bg-white/[0.05] active:bg-black/[0.05] dark:active:bg-white/[0.07]'
                       }`}
                     >
-                      {/* Left: Star indicator */}
-                      <div className="w-3.5 shrink-0 flex items-center justify-center">
-                        {isStarred ? (
-                          <Star
-                            className="w-3.5 h-3.5 fill-current"
-                            style={{ color: zoneStyle.accent }}
-                          />
-                        ) : (
-                          <span className="w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        )}
-                      </div>
-
-                      {/* Album Cover Thumbnail */}
-                      <div className="w-12 h-12 rounded-xl overflow-hidden relative shrink-0 bg-zinc-200 dark:bg-zinc-800 border border-black/5 dark:border-white/10 shadow-xs">
+                      {/* Album Artwork (Apple Music 48px rounded-[10px]) */}
+                      <div className="w-12 h-12 rounded-[10px] overflow-hidden relative shrink-0 bg-secondary ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
                         {song.cover_url ? (
                           <Image
                             src={getSizedCoverUrl(song.cover_url, 100)}
@@ -502,17 +429,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             unoptimized
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-zinc-900 text-zinc-500">
-                            <Music2 className="w-5 h-5 text-zinc-400" />
+                          <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                            <Music2 className="w-5 h-5" />
                           </div>
                         )}
 
-                        {/* Play/Pause overlay */}
                         <div
-                          className={`absolute inset-0 flex items-center justify-center transition-all ${
+                          className={`absolute inset-0 flex items-center justify-center transition-opacity ${
                             isPlaying
-                              ? 'bg-black/50 opacity-100'
-                              : 'bg-black/40 opacity-0 group-hover:opacity-100'
+                              ? 'bg-black/45 opacity-100'
+                              : 'bg-black/35 opacity-0 group-hover:opacity-100'
                           }`}
                         >
                           {isPlaying ? (
@@ -526,78 +452,64 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         </div>
                       </div>
 
-                      {/* Song Title & Subtitle (Clean layout without redundant BPM to prevent truncation) */}
-                      <div className="flex-1 min-w-0 pr-1">
-                        <h4
-                          className={`text-[14px] font-bold truncate transition-colors ${
-                            isCurrentTrack
-                              ? zoneStyle.text
-                              : 'text-zinc-900 dark:text-white group-hover:text-zinc-700 dark:group-hover:text-zinc-200'
-                          }`}
-                        >
-                          {getSongTitle(song, lang)}
-                        </h4>
-                        <p className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
-                          {getSongArtist(song, lang)}
-                        </p>
-                      </div>
+                      {/* Song Info + Classic iOS Inset Separator */}
+                      <div
+                        className={`flex-1 min-w-0 flex items-center justify-between gap-2 py-0.5 ${
+                          rowIdx < col.length - 1 && !isCurrentTrack
+                            ? 'after:content-[""] after:absolute after:bottom-0 after:left-[68px] after:right-2 after:h-px after:bg-border/60'
+                            : ''
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <h3
+                            className={`text-[14.5px] font-semibold tracking-[-0.01em] truncate leading-snug ${
+                              isCurrentTrack ? zoneStyle.text : 'text-foreground'
+                            }`}
+                          >
+                            {getSongTitle(song, lang)}
+                          </h3>
+                          <p className="text-[12.5px] font-normal text-muted-foreground truncate mt-0.5 leading-tight">
+                            {getSongArtist(song, lang)}
+                          </p>
+                        </div>
 
-                      {/* Right: BPM Zone Badge & More button */}
-                      <div className="flex items-center gap-1.5 shrink-0">
                         <span
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-md tabular-nums ${zoneStyle.bg} ${zoneStyle.text} border ${zoneStyle.border}`}
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${zoneStyle.softBg} ${zoneStyle.text}`}
                         >
-                          {bpm} BPM
+                          {bpm}
                         </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            playPopSound();
-                            onSelectSongPreview?.(song);
-                          }}
-                          className="p-1.5 rounded-full text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
-                          title="More options"
-                        >
-                          <MoreHorizontal className="w-4 h-4" />
-                        </button>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
-              </div>
+              </Card>
             ))}
           </div>
         ) : (
-          <div className="p-6 rounded-2xl bg-zinc-100 dark:bg-zinc-900/50 text-center border border-dashed border-zinc-200 dark:border-zinc-800">
-            <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
+          <Card className="p-7 text-center border-dashed">
+            <p className="text-[13px] font-medium text-muted-foreground">
               {lang === 'ko'
                 ? '해당 BPM 조건의 트랙이 없습니다'
                 : 'No tracks found in this BPM range'}
             </p>
-          </div>
+          </Card>
         )}
       </section>
 
-      {/* ========================================================
-          Section 3: Community Cadence Mixes > — Apple Music Square Album Carousel
-          ======================================================== */}
+      {/* Section 3: Community Cadence Mixes — Apple Music Square Cover Carousel */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1">
-            <h2 className="text-[20px] font-black tracking-tight text-zinc-900 dark:text-white">
-              {lang === 'ko' ? '실시간 러닝 플리' : 'Community Cadence Mixes'}
-            </h2>
-            <ChevronRight className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
-          </div>
-          <span className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">
+          <h2 className="text-[22px] font-bold tracking-[-0.02em] text-foreground font-display flex items-center gap-1">
+            <span>{lang === 'ko' ? '실시간 러닝 플리' : 'Community Mixes'}</span>
+            <ChevronRight className="w-5 h-5 text-muted-foreground/70" />
+          </h2>
+          <span className="text-[12px] font-semibold tabular-nums text-muted-foreground">
             {filteredPlaylists.length} {lang === 'ko' ? '개' : 'mixes'}
           </span>
         </div>
 
-        {/* Square Album Horizontal Scroll-Snap Container (w-[148px] for optimal mobile viewport proportion) */}
         {filteredPlaylists.length > 0 ? (
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 scrollbar-none -mx-5 px-5 pb-4">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 scrollbar-none pb-1">
             {filteredPlaylists.map((pl) => {
               const cover = getPlaylistCoverUrl(pl.bpm);
               const isLiked = userLikedSet.has(pl.id);
@@ -610,29 +522,28 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     playPopSound();
                     onSelectPlaylist(pl);
                   }}
-                  className="w-[148px] shrink-0 snap-start cursor-pointer group"
+                  className="w-[154px] shrink-0 snap-start cursor-pointer group"
                 >
-                  {/* Square Artwork */}
-                  <div className="w-[148px] h-[148px] rounded-[18px] overflow-hidden relative bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm group-hover:scale-[1.02] transition-transform">
-                    <Image src={cover} alt={pl.name} fill sizes="148px" className="object-cover" />
+                  <div className="w-[154px] h-[154px] rounded-[18px] overflow-hidden relative bg-zinc-900 ring-1 ring-black/[0.06] dark:ring-white/[0.1] shadow-[0_6px_20px_rgba(0,0,0,0.09)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] group-hover:scale-[1.02] transition-transform duration-200">
+                    <Image src={cover} alt={pl.name} fill sizes="154px" className="object-cover" />
 
-                    {/* Top-left pill badge */}
-                    <div className="absolute top-2 left-2">
+                    <div className="absolute top-2.5 left-2.5">
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${zoneStyle.badgeBg} shadow-xs`}
+                        className={`text-[10.5px] font-bold tabular-nums px-2 py-0.5 rounded-full ${zoneStyle.badgeBg} shadow-sm`}
                       >
                         {pl.bpm} BPM
                       </span>
                     </div>
 
-                    {/* Bottom-right heart like button */}
                     <button
                       type="button"
                       onClick={(e) => handleLike(pl.id, e)}
-                      className={`absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 backdrop-blur-md transition-all active:scale-90 cursor-pointer shadow-xs ${
+                      aria-label={`${pl.name} ${lang === 'ko' ? '좋아요' : 'like'} (${pl.likes})`}
+                      aria-pressed={isLiked}
+                      className={`absolute bottom-2.5 right-2.5 min-h-[28px] px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums flex items-center gap-1 backdrop-blur-md transition-all active:scale-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         isLiked
                           ? 'bg-rose-500 text-white'
-                          : 'bg-black/60 text-white/90 hover:bg-black/80 border border-white/10'
+                          : 'bg-black/55 text-white/95 hover:bg-black/75 border border-white/15'
                       }`}
                     >
                       <Heart
@@ -642,20 +553,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       />
                       <span>{pl.likes}</span>
                     </button>
-
-                    {/* Play hover overlay */}
-                    <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                      <div className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center shadow-md">
-                        <Play className="w-4 h-4 fill-black ml-0.5" />
-                      </div>
-                    </div>
                   </div>
 
-                  {/* Below square artwork */}
-                  <h3 className="text-[13px] font-bold text-zinc-900 dark:text-white truncate mt-1.5 group-hover:text-[#00A344] dark:group-hover:text-[#C4FF00] transition-colors">
+                  <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-foreground truncate mt-2 leading-snug">
                     {pl.name}
                   </h3>
-                  <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
+                  <p className="text-[12px] font-normal text-muted-foreground truncate tabular-nums mt-0.5">
                     {pl.author} · {pl.songs.length}
                     {lang === 'ko' ? '곡' : ' tracks'}
                   </p>
@@ -664,13 +567,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             })}
           </div>
         ) : (
-          <div className="w-full py-10 rounded-2xl bg-zinc-100 dark:bg-zinc-900/50 text-center border border-dashed border-zinc-200 dark:border-zinc-800">
-            <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
+          <Card className="w-full py-10 text-center border-dashed">
+            <p className="text-[13px] font-medium text-muted-foreground">
               {lang === 'ko'
                 ? '해당 BPM 조건의 플레이리스트가 없어요'
                 : 'No playlists in this BPM range'}
             </p>
-          </div>
+          </Card>
         )}
       </section>
     </div>

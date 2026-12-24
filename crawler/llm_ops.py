@@ -51,16 +51,9 @@ load_local_env()
 
 DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 DEFAULT_MODEL = os.getenv("PULSE_LLM_MODEL", "gemma4:26b")
-DEFAULT_SUPABASE_URL = (
-    os.getenv("SUPABASE_URL")
-    or os.getenv("NEXT_PUBLIC_SUPABASE_URL")
-    or "https://imirpbaghyveiujjytrp.supabase.co"
-)
-DEFAULT_SUPABASE_KEY = (
-    os.getenv("SUPABASE_SECRET_KEY")
-    or os.getenv("SUPABASE_PUBLISHABLE_KEY")
-    or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
-    or "sb_publishable_JVjucS8DqbA_XCF0amgm0w_WYxHPH3V"
+DEFAULT_FIREBASE_PROJECT_ID = os.getenv("NEXT_PUBLIC_FIREBASE_PROJECT_ID", "pulse-763f9")
+DEFAULT_FIREBASE_API_KEY = os.getenv(
+    "NEXT_PUBLIC_FIREBASE_API_KEY", "AIzaSyDDq2C53a2bZ5Que_gBh4BEWvwv1J0zX60"
 )
 
 VALID_GENRES = ["band", "kpop", "rock", "hiphop", "edm", "pop", "jpop"]
@@ -154,12 +147,36 @@ def unpack_song(row: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def unpack_compact_firestore_song(raw: Dict[str, Any]) -> Dict[str, Any]:
+    title = raw.get("t", "")
+    artist = raw.get("a", "")
+    raw_bpm = raw.get("rb") or 0
+    return {
+        "title": title,
+        "artist": artist,
+        "title_ko": raw.get("tk") or title,
+        "title_en": raw.get("te") or title,
+        "artist_ko": raw.get("ak") or artist,
+        "artist_en": raw.get("ae") or artist,
+        "normalized_key": raw.get("k") or f"{title}::{artist}",
+        "album": raw.get("al"),
+        "duration_sec": raw.get("d") or 0,
+        "genre_tag": raw.get("g") or "pop",
+        "raw_bpm": raw_bpm,
+        "running_bpm": raw.get("mb") or raw_bpm,
+        "running_score": raw.get("rs") or 75,
+        "popularity_score": raw.get("p") or raw.get("rs") or 75,
+        "artist_track_rank": raw.get("rk"),
+    }
+
+
 def load_songs(
     limit: Optional[int] = None,
     order: str = "running_score.desc.nullslast",
     songs_path: Optional[Path] = None,
 ) -> List[Dict[str, Any]]:
-    """Loads songs from a local JSON file if present, else fetches from Supabase REST API."""
+    """Loads songs from a local JSON file if present, else fetches chunked catalog from Firestore REST API."""
+    del order  # Firestore song_chunks are pre-sorted by popularity descending
     path = songs_path or SONGS_JSON_PATH
     if path.exists():
         with open(path, "r", encoding="utf-8") as f:
@@ -167,30 +184,26 @@ def load_songs(
         songs = [unpack_song(r) for r in raw if isinstance(r, dict)]
         return songs[:limit] if limit else songs
 
-    cols = "title,artist,normalized_key,album,duration_sec,genre_tag,raw_bpm,running_bpm,running_score,source"
-    headers = {"apikey": DEFAULT_SUPABASE_KEY}
-    if not DEFAULT_SUPABASE_KEY.startswith("sb_"):
-        headers["Authorization"] = f"Bearer {DEFAULT_SUPABASE_KEY}"
+    base = (
+        f"https://firestore.googleapis.com/v1/projects/{DEFAULT_FIREBASE_PROJECT_ID}"
+        "/databases/(default)/documents/song_chunks"
+    )
+    meta = http_json(f"{base}/meta?key={DEFAULT_FIREBASE_API_KEY}", timeout=20)
+    chunk_count = int(meta.get("fields", {}).get("chunkCount", {}).get("integerValue", "1"))
 
     songs: List[Dict[str, Any]] = []
-    page_size = min(limit or 1000, 1000)
-    offset = 0
-    while True:
-        batch_limit = page_size if limit is None else min(page_size, limit - len(songs))
-        if batch_limit <= 0:
+    for idx in range(chunk_count):
+        if limit is not None and len(songs) >= limit:
             break
-        url = (
-            f"{DEFAULT_SUPABASE_URL.rstrip('/')}/rest/v1/songs"
-            f"?select={cols}&order={order}&offset={offset}&limit={batch_limit}"
+        doc = http_json(
+            f"{base}/chunk_{idx:03d}?key={DEFAULT_FIREBASE_API_KEY}",
+            timeout=30,
         )
-        rows = http_json(url, headers=headers, timeout=30)
-        if not rows:
-            break
-        songs.extend(unpack_song(r) for r in rows)
-        if len(rows) < batch_limit:
-            break
-        offset += len(rows)
-    return songs
+        payload = doc.get("fields", {}).get("payload", {}).get("stringValue", "[]")
+        rows = json.loads(payload)
+        songs.extend(unpack_compact_firestore_song(r) for r in rows)
+
+    return songs[:limit] if limit else songs
 
 
 def load_done_keys(jsonl_path: Path) -> Set[str]:
@@ -532,7 +545,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="PULSE Local LLM Operations CLI (Ollama MLX)")
     parser.add_argument("--model", default=DEFAULT_MODEL, help=f"Ollama model name (default: {DEFAULT_MODEL})")
     parser.add_argument("--base-url", default=DEFAULT_OLLAMA_URL, help=f"Ollama base URL (default: {DEFAULT_OLLAMA_URL})")
-    parser.add_argument("--songs", default=None, help="Optional local songs JSON path (defaults to crawler/data/songs.json or Supabase)")
+    parser.add_argument("--songs", default=None, help="Optional local songs JSON path (defaults to crawler/data/songs.json or Firestore)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_audit = sub.add_parser("audit-tracks", help="Batch-audit songs for running fit, genre, BPM octave traps, moods")

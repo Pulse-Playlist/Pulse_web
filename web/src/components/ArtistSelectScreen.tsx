@@ -22,6 +22,8 @@ import {
   getExpandedArtistSets,
 } from '@/lib/artistClusters';
 import { playPopSound, playSuccessFanfare } from '@/lib/soundEffects';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface ArtistSelectScreenProps {
   allSongs: Song[];
@@ -30,14 +32,8 @@ interface ArtistSelectScreenProps {
   preferredArtists: string[];
   onToggleArtist: (artistName: string) => void;
   onClearArtists: () => void;
-  /**
-   * 'onboarding': first-visit flow. No back button; user can skip.
-   * 'edit': revisited later from Home / Playlist to modify the saved taste.
-   */
   mode: 'onboarding' | 'edit';
-  /** Called when the user confirms (saves) their selection. */
   onDone: () => void;
-  /** Called when the user skips onboarding without choosing anyone. */
   onSkip: () => void;
   onBack: () => void;
   isDark: boolean;
@@ -57,23 +53,16 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
   onDone,
   onSkip,
   onBack,
-  isDark,
   lang,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('recommended');
-  // In-place ordered list of artist names in the grid (stable order + in-place insertion)
   const [gridArtistNames, setGridArtistNames] = useState<string[]>([]);
-  // Track which artists were dynamically inserted into the grid by clicking a parent artist
   const [spawnedByMap, setSpawnedByMap] = useState<Record<string, string>>({});
-  // Progressively mount grid items on scroll so we don't fetch/decode all 108 avatars on mount
   const [visibleCount, setVisibleCount] = useState(24);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const lastTabKeyRef = useRef<string>('');
 
-  const brandLogo = isDark ? '/logos/logo-dark.png' : '/logos/logo-green.png';
-
-  // Build artist catalog dynamically from all songs
   const catalog = useMemo(
     () => buildArtistCatalog(allSongs, targetBpm),
     [allSongs, targetBpm]
@@ -84,7 +73,6 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
     [preferredArtists]
   );
 
-  // Build initial base list whenever activeTab or selectedCategories changes (or on first populate)
   useEffect(() => {
     if (catalog.size === 0) return;
 
@@ -109,7 +97,6 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
     const initialNames: string[] = [];
     const seen = new Set<string>();
 
-    // 1. Curated seed artists for the active genres
     for (const g of targetGenres) {
       for (const sName of INITIAL_SEED_ARTISTS[g] || []) {
         if (catalog.has(sName) && !seen.has(sName)) {
@@ -119,7 +106,6 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
       }
     }
 
-    // 2. Top artists by track count in those genres
     const topGenreArtists = allNodes
       .filter((n) => targetGenres.includes(n.genre))
       .sort((a, b) => b.bpm130_180Count - a.bpm130_180Count || b.trackCount - a.trackCount);
@@ -136,7 +122,6 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
     setSpawnedByMap({});
   }, [catalog, activeTab, selectedCategories, gridArtistNames.length]);
 
-  // In-place bubble expansion
   const handleBubbleTap = (artistName: string) => {
     const isAlreadySelected = selectedSet.has(artistName);
     playPopSound(!isAlreadySelected);
@@ -187,7 +172,6 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
     onToggleArtist(artistName);
   };
 
-  // Resolve the list of ArtistNodes for the 3-column grid
   const displayedArtistNodes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (q.length > 0) {
@@ -234,8 +218,6 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
     [displayedArtistNodes, visibleCount]
   );
 
-  // Apple Music Replay: "Your Top Artists >" 6-Card Carousel list
-  // Prioritize user's preferredArtists first, then fill from displayedArtistNodes
   const topCarouselArtists = useMemo(() => {
     const list: ArtistNode[] = [];
     const seen = new Set<string>();
@@ -298,122 +280,118 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-4 select-none relative overflow-x-hidden pb-24">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 px-5 pt-3 pb-2.5 bg-white/80 dark:bg-black/80 backdrop-blur-2xl border-b border-black/5 dark:border-white/10">
+    <div className="flex flex-col gap-5 select-none relative overflow-x-clip pb-6">
+      {/* Apple HIG Sticky Translucent Navigation Bar */}
+      <header className="sticky top-0 z-30 px-5 pt-3 pb-3 bg-background/82 backdrop-blur-2xl border-b border-black/[0.05] dark:border-white/[0.08]">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <div>
             {mode === 'edit' ? (
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="icon"
                 onClick={onBack}
                 aria-label={lang === 'ko' ? '이전' : 'Back'}
-                className="w-10 h-10 rounded-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border border-black/5 dark:border-white/10 flex items-center justify-center shadow-sm text-zinc-900 dark:text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer"
               >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
+                <ChevronLeft className="w-5 h-5 -ml-0.5" />
+              </Button>
             ) : (
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 shadow-sm">
-                <div className="relative w-5 h-5 rounded-full overflow-hidden border border-zinc-200 dark:border-zinc-800">
-                  <Image src={brandLogo} alt="PULSE" fill sizes="20px" className="object-cover" />
-                </div>
-                <span className="font-black tracking-widest text-xs uppercase font-display text-zinc-900 dark:text-white">
-                  PULSE
-                </span>
-              </div>
+              <span className="text-[12px] font-semibold tracking-[0.04em] uppercase text-muted-foreground">
+                PULSE
+              </span>
             )}
           </div>
 
-          {/* Quick Header CTA & Clear button */}
           <div className="flex items-center gap-2">
             {preferredArtists.length > 0 && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   playPopSound(false);
                   onClearArtists();
                 }}
-                className="px-2.5 py-1 rounded-full text-xs font-bold text-zinc-500 hover:text-rose-500 transition-colors flex items-center gap-1 cursor-pointer active:scale-95"
+                className="px-2.5 text-muted-foreground hover:text-rose-500"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{lang === 'ko' ? '초기화' : 'Clear'}</span>
-              </button>
+              </Button>
             )}
 
-            <button
+            <Button
               type="button"
+              variant={preferredArtists.length > 0 ? 'brand' : 'secondary'}
+              size="sm"
               onClick={handleConfirm}
-              className={`px-4 py-1.5 rounded-full text-xs font-black shadow-sm transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
-                preferredArtists.length > 0
-                  ? 'bg-[#C4FF00] hover:bg-[#B8F500] text-black'
-                  : 'bg-black/5 dark:bg-white/10 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
-              }`}
+              className="px-4"
             >
               {preferredArtists.length > 0 ? (
                 <>
-                  <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  <span>{lang === 'ko' ? '선택 완료' : 'Done'}</span>
+                  <Check className="w-3.5 h-3.5 stroke-[2.8]" />
+                  <span>{lang === 'ko' ? '완료' : 'Done'}</span>
                 </>
               ) : mode === 'onboarding' ? (
                 <span>{lang === 'ko' ? '건너뛰기' : 'Skip'}</span>
               ) : (
                 <span>{lang === 'ko' ? '완료' : 'Done'}</span>
               )}
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Large Title Row */}
-        <div className="flex items-center justify-between mt-3">
+        <div className="flex items-end justify-between mt-3">
           <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 block mb-0.5">
-              {lang === 'ko' ? 'TASTE PROFILE · 아티스트' : 'TASTE PROFILE · ARTISTS'}
-            </span>
-            <h1 className="text-[32px] font-black tracking-tight text-zinc-900 dark:text-white leading-none font-display">
-              {lang === 'ko' ? '아티스트 선택' : 'Artists'}
+            <p className="text-[12px] font-semibold text-muted-foreground mb-1">
+              {lang === 'ko' ? '취향 프로필 · 아티스트' : 'Taste Profile · Artists'}
+            </p>
+            <h1 className="text-[34px] font-bold tracking-[-0.025em] text-foreground leading-none font-display">
+              {lang === 'ko' ? '아티스트' : 'Artists'}
             </h1>
           </div>
 
           {preferredArtists.length > 0 && (
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C4FF00]/15 border border-[#C4FF00]/40 text-[#00A344] dark:text-[#C4FF00] text-xs font-black shadow-sm">
+            <Badge variant="brandSoft" size="md" className="mb-0.5">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{preferredArtists.length}</span>
-            </div>
+            </Badge>
           )}
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 px-5 pt-1 z-10">
-        {/* NEW — Apple Music "Your Top Artists >" Numbered Portrait Cards Carousel */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-[18px] font-black tracking-tight text-zinc-900 dark:text-white flex items-center gap-1 font-display">
-              <span>{lang === 'ko' ? '추천 및 인기 아티스트' : 'Your Top Artists'}</span>
-              <ChevronRight className="w-4 h-4 text-zinc-400" />
+      <main className="flex-1 px-5 space-y-6">
+        {/* Apple Music Replay Top Artists Portrait Carousel */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-foreground flex items-center gap-1 font-display">
+              <span>{lang === 'ko' ? '추천 아티스트' : 'Top Artists'}</span>
+              <ChevronRight className="w-4 h-4 text-muted-foreground/70" />
             </h2>
-            <span className="text-[11px] font-bold text-zinc-400 dark:text-zinc-500">
-              {lang === 'ko' ? '카드 터치로 선택' : 'Tap to pick'}
+            <span className="text-[12px] font-medium text-muted-foreground">
+              {lang === 'ko' ? '탭하여 선택' : 'Tap to select'}
             </span>
           </div>
 
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 scrollbar-none -mx-5 px-5 pb-1">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 scrollbar-none pb-1">
             {topCarouselArtists.map((node, index) => {
               const isSelected = selectedSet.has(node.name);
               const displayName = lang === 'ko' ? node.nameKo : node.nameEn;
               const trackCount = node.bpm130_180Count || node.trackCount;
 
               return (
-                <div
+                <button
                   key={node.name}
+                  type="button"
+                  aria-pressed={isSelected}
                   onClick={() => handleBubbleTap(node.name)}
-                  className={`w-[132px] h-[176px] rounded-[20px] overflow-hidden relative shrink-0 snap-start cursor-pointer group shadow-md border transition-all duration-150 active:scale-95 ${
+                  className={`w-[134px] h-[178px] rounded-[20px] overflow-hidden relative shrink-0 snap-start text-left cursor-pointer group shadow-[0_6px_20px_rgba(0,0,0,0.12)] border transition-all duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                     isSelected
-                      ? 'border-[#C4FF00] ring-1 ring-[#C4FF00]/40'
-                      : 'border-black/5 dark:border-white/10'
+                      ? 'border-[#4D7C0F] dark:border-[#C4FF00] ring-2 ring-[#4D7C0F]/35 dark:ring-[#C4FF00]/45'
+                      : 'border-black/[0.06] dark:border-white/[0.1]'
                   }`}
                 >
-                  {/* Full-bleed Artist Cover */}
                   {node.coverUrl ? (
                     <Image
                       src={getSizedCoverUrl(node.coverUrl, 300)}
@@ -428,65 +406,63 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
                     </div>
                   )}
 
-                  {/* Gradient Overlay for Apple Music Look */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/10" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/10" />
 
-                  {/* Top-Left Giant Rank Number */}
-                  <span className="absolute top-2 left-3 text-[28px] font-black leading-none text-white drop-shadow-md font-display select-none">
+                  <span className="absolute top-2.5 left-3 text-[26px] font-bold leading-none text-white/95 drop-shadow font-display tabular-nums select-none">
                     {index + 1}
                   </span>
 
-                  {/* Top-Right Selected Checkmark Badge */}
                   {isSelected && (
-                    <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#C4FF00] text-black flex items-center justify-center shadow-sm">
-                      <Check className="w-3 h-3 stroke-[3.5]" />
+                    <div className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-[#C4FF00] text-black flex items-center justify-center shadow-sm">
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
                     </div>
                   )}
 
-                  {/* Bottom Text Details */}
-                  <div className="absolute bottom-2.5 inset-x-0 px-2 text-center flex flex-col items-center">
-                    <span className="text-[12px] font-black text-white truncate w-full leading-tight font-display">
+                  <div className="absolute bottom-3 inset-x-2.5 flex flex-col">
+                    <span className="text-[13.5px] font-bold text-white truncate leading-tight font-display">
                       {displayName}
                     </span>
-                    <span className="text-[10px] font-semibold text-[#C4FF00] mt-0.5 tracking-tight truncate w-full">
+                    <span className="text-[11px] font-medium text-white/75 mt-0.5 tabular-nums truncate">
                       {trackCount} tracks
                     </span>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
-        </div>
+        </section>
 
-        {/* Section Divider: All Artists Search & Browse */}
-        <div className="mb-3">
-          <h3 className="text-[16px] font-black tracking-tight text-zinc-900 dark:text-white mb-2 font-display">
-            {lang === 'ko' ? '전체 아티스트 탐색' : 'Explore All Artists'}
+        {/* Explore All Artists — Apple iOS UISearchBar + Pill Filters + Circular Grid */}
+        <section className="space-y-3.5">
+          <h3 className="text-[20px] font-bold tracking-[-0.02em] text-foreground font-display">
+            {lang === 'ko' ? '전체 아티스트' : 'All Artists'}
           </h3>
 
-          {/* Search Input */}
-          <div className="relative mb-2">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          {/* Authentic iOS Search Bar */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={lang === 'ko' ? '아티스트 검색 (한글 / 영문)' : 'Search artists'}
-              className="w-full pl-9 pr-9 py-2 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 text-xs font-bold text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#C4FF00]"
+              aria-label={lang === 'ko' ? '아티스트 검색' : 'Search artists'}
+              placeholder={lang === 'ko' ? '아티스트 검색' : 'Search artists'}
+              className="w-full h-10 pl-10 pr-10 rounded-[12px] bg-black/[0.06] dark:bg-white/[0.1] text-[14px] font-normal text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-shadow"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                aria-label={lang === 'ko' ? '검색어 지우기' : 'Clear search'}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
           {/* Genre Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none -mx-5 px-5">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {(
               [
                 { id: 'recommended', ko: '추천', en: 'For You' },
@@ -502,119 +478,116 @@ export const ArtistSelectScreen: React.FC<ArtistSelectScreenProps> = ({
             ).map((tab) => {
               const active = activeTab === tab.id;
               return (
-                <button
+                <Button
                   key={tab.id}
                   type="button"
+                  variant={active ? 'pillActive' : 'pill'}
+                  size="pill"
+                  aria-pressed={active}
                   onClick={() => {
                     playPopSound();
                     setActiveTab(tab.id);
                   }}
-                  className={`px-3 py-1 rounded-full text-xs font-black shrink-0 transition-all cursor-pointer ${
-                    active
-                      ? 'bg-[#C4FF00] text-black shadow-sm'
-                      : 'bg-black/5 dark:bg-white/10 text-zinc-600 dark:text-zinc-400 border border-black/5 dark:border-white/10 hover:border-black/20 dark:hover:border-white/30'
-                  }`}
                 >
                   {lang === 'ko' ? tab.ko : tab.en}
-                </button>
+                </Button>
               );
             })}
           </div>
-        </div>
 
-        {/* 3-Column Circular Artist Grid (w-20 h-20 avatars for comfortable mobile spacing) */}
-        <motion.div layout className="grid grid-cols-3 gap-x-3 gap-y-5 pt-1">
-          <AnimatePresence mode="popLayout">
-            {visibleArtistNodes.map((node) => {
-              const isSelected = selectedSet.has(node.name);
-              const spawnedParent = spawnedByMap[node.name];
-              const displayName = lang === 'ko' ? node.nameKo : node.nameEn;
+          {/* 3-Column Apple Music Circular Artist Bubbles */}
+          <motion.div layout className="grid grid-cols-3 gap-x-3.5 gap-y-5 pt-1">
+            <AnimatePresence mode="popLayout">
+              {visibleArtistNodes.map((node) => {
+                const isSelected = selectedSet.has(node.name);
+                const spawnedParent = spawnedByMap[node.name];
+                const displayName = lang === 'ko' ? node.nameKo : node.nameEn;
 
-              return (
-                <motion.button
-                  key={node.name}
-                  type="button"
-                  layout
-                  initial={
-                    spawnedParent
-                      ? { opacity: 0, scale: 0.3, y: 8 }
-                      : { opacity: 0, scale: 0.9 }
-                  }
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.5 }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 400,
-                    damping: 28,
-                  }}
-                  whileTap={{ scale: 0.92 }}
-                  onClick={() => handleBubbleTap(node.name)}
-                  className="flex flex-col items-center text-center cursor-pointer group focus:outline-none"
-                >
-                  {/* Circular Artist Avatar */}
-                  <div className="relative w-20 h-20">
-                    <div
-                      className={`relative w-full h-full rounded-full overflow-hidden transition-all duration-150 bg-zinc-900 ${
-                        isSelected
-                          ? 'ring-[3px] ring-[#C4FF00] shadow-md'
-                          : spawnedParent
-                          ? 'ring-2 ring-zinc-300 dark:ring-zinc-600 shadow-sm'
-                          : 'shadow-sm border border-black/5 dark:border-white/10'
-                      }`}
-                    >
-                      {node.coverUrl ? (
-                        <Image
-                          src={getSizedCoverUrl(node.coverUrl, 200)}
-                          alt={displayName}
-                          fill
-                          unoptimized
-                          className="object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-zinc-500">
-                          <Music className="w-6 h-6" />
-                        </div>
-                      )}
+                return (
+                  <motion.button
+                    key={node.name}
+                    type="button"
+                    aria-pressed={isSelected}
+                    layout
+                    initial={
+                      spawnedParent
+                        ? { opacity: 0, scale: 0.35, y: 8 }
+                        : { opacity: 0, scale: 0.92 }
+                    }
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.5 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 400,
+                      damping: 28,
+                    }}
+                    whileTap={{ scale: 0.93 }}
+                    onClick={() => handleBubbleTap(node.name)}
+                    className="flex flex-col items-center text-center cursor-pointer group rounded-2xl p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    <div className="relative w-[84px] h-[84px]">
+                      <div
+                        className={`relative w-full h-full rounded-full overflow-hidden transition-all duration-150 bg-secondary ${
+                          isSelected
+                            ? 'ring-[3px] ring-[#4D7C0F] dark:ring-[#C4FF00] shadow-md'
+                            : spawnedParent
+                            ? 'ring-2 ring-muted-foreground/40 shadow-sm'
+                            : 'ring-1 ring-black/[0.06] dark:ring-white/[0.1] shadow-sm'
+                        }`}
+                      >
+                        {node.coverUrl ? (
+                          <Image
+                            src={getSizedCoverUrl(node.coverUrl, 200)}
+                            alt={displayName}
+                            fill
+                            unoptimized
+                            className="object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                            <Music className="w-6 h-6" />
+                          </div>
+                        )}
 
-                      {isSelected && (
-                        <div className="absolute inset-0 bg-black/30 transition-opacity" />
-                      )}
+                        {isSelected && (
+                          <div className="absolute inset-0 bg-black/25 transition-opacity" />
+                        )}
+                      </div>
+
+                      <AnimatePresence>
+                        {isSelected && (
+                          <motion.div
+                            initial={{ scale: 0, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0, opacity: 0 }}
+                            transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                            className="absolute top-0 right-0 w-6 h-6 rounded-full bg-[#C4FF00] text-black flex items-center justify-center shadow-sm border-2 border-background"
+                          >
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
 
-                    {/* Apple Music Checkmark Badge */}
-                    <AnimatePresence>
-                      {isSelected && (
-                        <motion.div
-                          initial={{ scale: 0, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0, opacity: 0 }}
-                          transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                          className="absolute top-0 right-0 w-6 h-6 rounded-full bg-[#C4FF00] text-black flex items-center justify-center shadow-sm border-2 border-white dark:border-black"
-                        >
-                          <Check className="w-3.5 h-3.5 stroke-[3.5]" />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
+                    <span
+                      className={`mt-2 text-[12.5px] font-semibold leading-tight line-clamp-1 w-full transition-colors ${
+                        isSelected
+                          ? 'text-[#3F6212] dark:text-[#C4FF00]'
+                          : 'text-foreground'
+                      }`}
+                    >
+                      {displayName}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </AnimatePresence>
+          </motion.div>
 
-                  {/* Artist Name cleanly below circle */}
-                  <span
-                    className={`mt-1.5 text-xs font-black leading-tight line-clamp-1 w-full transition-colors ${
-                      isSelected
-                        ? 'text-zinc-900 dark:text-[#C4FF00]'
-                        : 'text-zinc-800 dark:text-zinc-100'
-                    }`}
-                  >
-                    {displayName}
-                  </span>
-                </motion.button>
-              );
-            })}
-          </AnimatePresence>
-        </motion.div>
-        {visibleCount < displayedArtistNodes.length && (
-          <div ref={loadMoreRef} className="h-4 w-full" aria-hidden="true" />
-        )}
+          {visibleCount < displayedArtistNodes.length && (
+            <div ref={loadMoreRef} className="h-4 w-full" aria-hidden="true" />
+          )}
+        </section>
       </main>
     </div>
   );

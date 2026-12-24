@@ -9,11 +9,17 @@ import {
 import {
   generatePlaylist,
   getBpmZoneColor,
+  getReadableZoneColor,
   getRecommendedSongs,
   getSongBpm,
 } from '../playlistGenerator';
 import { escapeCsv, getAppleMusicUrl, getMelonUrl, getShareableUrl } from '../platformExport';
 import { isFirebaseAnalyticsConfigured, trackEvent, trackPageView } from '../analytics';
+import {
+  packCompactSong,
+  parseFirestoreChunkDocument,
+  unpackCompactSong,
+} from '../firestoreSongs';
 
 function makeSong(overrides: Partial<Song>): Song {
   return {
@@ -58,12 +64,18 @@ test('getSizedCoverUrl resizes Apple mzstatic URLs and preserves others', () => 
   assert.equal(getSizedCoverUrl('/logos/logo-green.png', 200), '/logos/logo-green.png');
 });
 
-test('getBpmZoneColor matches zone boundaries', () => {
+test('getBpmZoneColor and getReadableZoneColor match zone boundaries and light-mode contrast', () => {
   assert.equal(getBpmZoneColor(120), '#C4FF00');
   assert.equal(getBpmZoneColor(130), '#C4FF00');
   assert.equal(getBpmZoneColor(131), '#3B82F6');
   assert.equal(getBpmZoneColor(160), '#3B82F6');
   assert.equal(getBpmZoneColor(161), '#FF4B4B');
+  assert.equal(getReadableZoneColor(120, false), '#4D7C0F');
+  assert.equal(getReadableZoneColor(120, true), '#C4FF00');
+  assert.equal(getReadableZoneColor(160, false), '#2563EB');
+  assert.equal(getReadableZoneColor(160, true), '#3B82F6');
+  assert.equal(getReadableZoneColor(170, false), '#DC2626');
+  assert.equal(getReadableZoneColor(170, true), '#FF4B4B');
 });
 
 test('artist matching matches identically with array and precomputed sets (including aliases & reverse cluster)', () => {
@@ -155,4 +167,42 @@ test('Firebase Analytics config guard and SSR no-op safety', () => {
   // Must safely no-op in Node/SSR environment without throwing
   assert.doesNotThrow(() => trackPageView('/bpm'));
   assert.doesNotThrow(() => trackEvent('generate_playlist', { bpm: 160 }));
+});
+
+test('Firestore compact song pack/unpack and chunk parsing roundtrip cleanly', () => {
+  const original = makeSong({
+    normalized_key: 'day6::time',
+    title: '한 페이지가 될 수 있게',
+    title_ko: '한 페이지가 될 수 있게',
+    title_en: 'Time of Our Life',
+    artist: 'DAY6',
+    artist_ko: '데이식스',
+    artist_en: 'DAY6',
+    genre_tag: 'band',
+    raw_bpm: 175,
+    running_bpm: 175,
+    popularity_score: 96,
+    artist_track_rank: 1,
+    itunes_track_id: 1472925824,
+    melon_song_id: 31927275,
+  });
+
+  const packed = packCompactSong(original);
+  assert.equal(packed.tk, undefined); // omitted when identical to title
+  assert.equal(packed.te, 'Time of Our Life');
+  assert.equal(packed.ak, '데이식스');
+
+  const unpacked = unpackCompactSong(packed);
+  assert.equal(unpacked.title_en, 'Time of Our Life');
+  assert.equal(unpacked.artist_ko, '데이식스');
+  assert.equal(unpacked.raw_bpm, 175);
+  assert.equal(unpacked.itunes_track_id, 1472925824);
+  assert.equal(unpacked.melon_song_id, 31927275);
+
+  const parsed = parseFirestoreChunkDocument({
+    fields: { payload: { stringValue: JSON.stringify([packed]) } },
+  });
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].normalized_key, 'day6::time');
+  assert.deepEqual(parseFirestoreChunkDocument(null), []);
 });
